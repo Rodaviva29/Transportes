@@ -16,7 +16,7 @@ const REACH = 300, MOST = 16; // metres from a metro station to a stop; stops as
 
 // ---------- reading ----------
 // the files inside a zip: { name: { at, size } }
-function entries(path) {
+export function entries(path) {
   const fd = openSync(path, 'r'), size = fstatSync(fd).size, read = (at, n) => { const b = Buffer.alloc(n); readSync(fd, b, 0, n, at); return b; };
   try {
     const tail = read(Math.max(0, size - 65557), Math.min(size, 65557)), end = tail.lastIndexOf('PK\x05\x06', undefined, 'latin1');
@@ -42,8 +42,8 @@ export function cells(line) {
   }
   return out;
 }
-// each row of a table in a zip, with only the columns asked for
-async function rows(zip, name, cols, row) {
+// each row of a table in a zip, with only the columns asked for. '?name': one that may not be there
+export async function rows(zip, name, cols, row) {
   const e = entries(zip)[name];
   if (!e) throw new Error(`no ${name} in ${zip}`);
   let at = null;
@@ -51,19 +51,22 @@ async function rows(zip, name, cols, row) {
     if (!line) continue;
     const c = cells(line);
     if (at) row(...at.map(i => c[i] ?? ''));
-    else { at = cols.map(k => c.map(x => x.replace(/^\uFEFF/, '').trim()).indexOf(k)); if (at.includes(-1)) throw new Error(`${name} has no ${cols[at.indexOf(-1)]}`); }
+    else { const has = c.map(x => x.replace(/^\uFEFF/, '').trim()); at = cols.map(k => has.indexOf(k.replace('?', ''))); const no = cols.find((k, i) => at[i] < 0 && k[0] !== '?'); if (no) throw new Error(`${name} has no ${no}`); }
   }
 }
 
 // ---------- working out ----------
-const metres = (a, b) => Math.hypot((a[0] - b[0]) * 86830, (a[1] - b[1]) * 110540);
-const round = x => Math.round(x * 1e5) / 1e5;
+export const KX = 86830, KY = 110540; // metres in a degree, in Lisbon
+export const metres = (a, b, kx = KX) => Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * KY);
+export const round = x => Math.round(x * 1e5) / 1e5;
 export const minutes = t => { const [h, m] = t.split(':'); return h * 60 + +m; };
 // numbers going up, written as the steps between them
 export const steps = list => list.sort((a, b) => a - b).map((x, i) => x - (i ? list[i - 1] : 0));
 
 // some stops are WRITTEN LIKE THIS
-export const calm = name => /\p{Ll}/u.test(name) ? name : name.toLowerCase().replace(/\p{L}+/gu, (w, i) => i && /^(d[aeo]s?|e|à|ao)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1));
+const small = name => /\p{Ll}/u.test(name) ? name : name.toLowerCase().replace(/\p{L}+/gu, (w, i) => i && /^(d[aeo]s?|e|à|ao)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1));
+// the timetables also write D. João Ii and Joao
+export const calm = name => small(name).replace(/\p{L}+/gu, w => w === 'Joao' ? 'João' : /^[XVI]/.test(w) && /^x{0,2}(ix|iv|v?i{0,3})$/i.test(w) ? w.toUpperCase() : w);
 
 // which kinds of day run on each date the timetable covers: { '20261229': [0, 2] }
 export function daysOf(calendar, changes, kinds, from, to) {
@@ -87,15 +90,15 @@ export const readGira = list => list.map(s => {
 export const leaves = (station, list, i, stops) => list.slice(i + 1).some(id => stops[id] ? metres(station, stops[id].at) > REACH * 1.5 : true);
 
 // fewer points for the same line: none of the ones left out is further than `off` metres from it
-export function thin(line, off) {
+export function thin(line, off, kx = KX) {
   if (line.length < 3) return line;
-  const a = line[0], b = line.at(-1), x = (b[0] - a[0]) * 86830, y = (b[1] - a[1]) * 110540, l2 = x * x + y * y;
+  const a = line[0], b = line.at(-1), x = (b[0] - a[0]) * kx, y = (b[1] - a[1]) * KY, l2 = x * x + y * y;
   let far = 0, at = 0;
   for (let i = 1; i < line.length - 1; i++) {
-    const px = (line[i][0] - a[0]) * 86830, py = (line[i][1] - a[1]) * 110540, f = l2 ? Math.max(0, Math.min(1, (px * x + py * y) / l2)) : 0, d = Math.hypot(px - f * x, py - f * y);
+    const px = (line[i][0] - a[0]) * kx, py = (line[i][1] - a[1]) * KY, f = l2 ? Math.max(0, Math.min(1, (px * x + py * y) / l2)) : 0, d = Math.hypot(px - f * x, py - f * y);
     if (d > far) { far = d; at = i; }
   }
-  return far > off ? [...thin(line.slice(0, at + 1), off).slice(0, -1), ...thin(line.slice(at), off)] : [a, b];
+  return far > off ? [...thin(line.slice(0, at + 1), off, kx).slice(0, -1), ...thin(line.slice(at), off, kx)] : [a, b];
 }
 // the city's cycle network. own: lanes and tracks for bikes, or for bikes and people on foot; shared: quiet streets with cars.
 // Trails through the woods and what isn't built yet stay out. A line is [lon, lat, step, step, ...] in hundred-thousandths of a degree
@@ -141,7 +144,7 @@ export function route(shape, run) {
   }
   return [grid.flatMap((c, k) => k ? [c[0] - grid[k - 1][0], c[1] - grid[k - 1][1]] : c), stops, more];
 }
-const clock = t => { const [h, m, s] = t.split(':'); return h * 3600 + m * 60 + +s; };
+export const clock = t => { const [h, m, s] = t.split(':'); return h * 3600 + m * 60 + +s; };
 
 // the lines of Carris Metropolitana at each metro station. at: as in src/stops.js
 export const linesNear = at => Object.fromEntries(Object.entries(at).map(([id, stops]) => [id, [...new Set(stops.flatMap(s => s[3]).map(way => way.split('_')[0]))].sort()]).filter(([, l]) => l.length));
@@ -260,7 +263,7 @@ async function make(folder) {
   rmSync(DIR, { recursive: true, force: true }); mkdirSync(DIR, { recursive: true });
   const stops = x => Object.entries(x).filter(([, s]) => s.lines.size && inBox(...s.at)).map(([id, s]) => [id, s.name, ...s.at.map(round), [...s.lines].sort().join(' ')]);
   put(`${DIR}/map.json`, { carris: { ways: a.map, stops: stops(a.stops) }, cm: { ways: b.map, stops: stops(b.stops) } });
-  put(`${DIR}/ways-carris.json`, a.ways); put(`${DIR}/ways-cm.json`, b.ways);
+  put(`${DIR}/ways-carris.json`, a.ways); // those of Carris Metropolitana are in public/nets, made by tools/nets.mjs
   put(`${DIR}/gira.json`, { source: 'EMEL, https://dados.emel.pt', licence: 'CC BY-SA 4.0', date: (file.last_modified || file.created).slice(0, 10), stations: gira });
   put(`${DIR}/lanes.json`, { source: 'Câmara Municipal de Lisboa, https://geodados-cml.hub.arcgis.com', licence: 'CC0 1.0', date: new Date(edited || Date.now()).toISOString().slice(0, 10), ...lanes });
   for (const m of metro) put(`${DIR}/${m.id}.json`, a.at[m.id]);

@@ -16,7 +16,7 @@ async function world(answer, run, env = {}) {
   globalThis.fetch = async url => { asked.push(String(url)); return answer(String(url)); };
   const sockets = [], alarms = [];
   const it = new Around({ waitUntil() {}, getWebSockets: tag => sockets.filter(s => tag === undefined || s.tags.includes(tag)), storage: { getAlarm: async () => alarms.at(-1) ?? null, setAlarm: async at => { alarms.push(at); } } }, env);
-  const join = on => { const s = { tags: ['ip:', ...on], got: [], send: t => s.got.push(JSON.parse(t)) }; sockets.push(s); return s; };
+  const join = on => { const s = { tags: ['ip:'], deserializeAttachment: () => on, got: [], send: t => s.got.push(JSON.parse(t)) }; sockets.push(s); return s; };
   try { return await run({ it, join, asked, sockets, alarms }); } finally { globalThis.fetch = real; console.error = error; }
 }
 const secs = () => Math.floor(Date.now() / 1000);
@@ -37,6 +37,15 @@ test('asks only for what somebody has on, once for everyone, and not when nobody
   assert.deepEqual(alarms, []);
 }));
 const rack = (Name, bikes, free, docks, ServiceStatus = 'AVAILABLE') => ({ document: { fields: { Name: { stringValue: Name }, Location: { geoPointValue: { latitude: 38.7140007, longitude: -9.1932401 } }, AvailableBikes: { integerValue: String(bikes) }, FreeDocks: { integerValue: String(free) }, DockLimit: { integerValue: String(docks) }, ServiceStatus: { stringValue: ServiceStatus } } } });
+test('a visitor with everything on in Lisbon gets a connection: Cloudflare takes 10 tags at most', async () => {
+  const real = [globalThis.WebSocketPair, globalThis.Response], on = Object.keys(globalThis.Nets.FEEDS), accepted = [], server = { serializeAttachment(x) { this.on = x; } };
+  globalThis.WebSocketPair = class { 0 = {}; 1 = server; }; globalThis.Response = class { constructor(b, i) { this.status = i.status; } }; // Node has no answer 101
+  try {
+    const it = new Around({ waitUntil: p => p.catch?.(() => {}), getWebSockets: () => [], acceptWebSocket: (ws, tags) => { assert.ok(tags.length <= 10); accepted.push(ws); }, storage: { getAlarm: async () => 1 } }, {});
+    it.welcome = async () => {};
+    assert.equal((await it.fetch({ url: `https://x/api/around?on=${on}`, headers: new Headers() })).status, 101); assert.deepEqual(accepted[0].on, on);
+  } finally { [globalThis.WebSocketPair, globalThis.Response] = real; }
+});
 test('Gira: asked once a minute for everyone, and never without the key', async () => {
   const list = () => Response.json([rack('102 - Porta do Mar', 3, 10, 14)]);
   await world(list, async ({ it, join, asked }) => { const a = join(['gira']); await it.welcome(a, ['gira']); assert.equal(asked.length, 0); assert.equal(a.got[0].v, null); });
@@ -86,6 +95,7 @@ test('timetable: a line of a table', () => {
   assert.deepEqual(steps([500, 480, 530]), [480, 20, 30]);
   assert.equal(calm('AV CALOUSTE GULBENK (PÇ DE ESPANHA)'), 'Av Calouste Gulbenk (Pç de Espanha)');
   assert.equal(calm('Pç. Espanha'), 'Pç. Espanha');
+  assert.deepEqual(['AV D. MANUEL II', 'Avenida Joao Xxi', 'D.João Iv', 'Vila Viçosa', 'Largo da Via'].map(calm), ['Av D. Manuel II', 'Avenida João XXI', 'D.João IV', 'Vila Viçosa', 'Largo da Via']);
 });
 test('timetable: which kind of day each date is, holidays too', () => {
   const week = [0, 1, 1, 1, 1, 1, 0], sun = [1, 0, 0, 0, 0, 0, 0];
@@ -126,7 +136,7 @@ test('the way of a bus: stops go to the nearest point of the line, whatever the 
   const out = route([[-9.15, 38.74, 0], [-9.1, 38.74, 4000], [-8.9, 38.74, 20000]], [['a', 0, 0, [-9.15, 38.74]], ['far', 19000, 900, null], ['end', 20000, 990, null]]);
   assert.deepEqual([out[1].filter((_, i) => i % 3 === 0), out[2]], [['a'], 2]);
 });
-const page = {}; new Function('window', readFileSync(new URL('../public/around.js', import.meta.url), 'utf8'))(page);
+const page = { Nets: globalThis.Nets }; new Function('window', readFileSync(new URL('../public/around.js', import.meta.url), 'utf8'))(page);
 test('a bus on its line: where it is, when the line passes twice in the same street', () => {
   const { road, pointAt, place, ahead } = page.Around, M = 100000 / 86830; // steps of a hundred-thousandth of a degree in a metre
   const r = road([[-915000, 3874000, Math.round(1000 * M), 0, Math.round(-1000 * M), 0], ['a', 0, 0, 'b', 500, 60, 'c', 1000, 120, 'd', 1500, 180, 'e', 2000, 300], 0]); // there and back
@@ -160,7 +170,7 @@ test('what tools/around.mjs wrote fits together', async () => {
   const read = f => JSON.parse(readFileSync(new URL(`../public/around/${f}.json`, import.meta.url), 'utf8')), map = read('map'), gira = read('gira'), { default: STOPS } = await import('../src/stops.js');
   assert.ok(map.carris.stops.length > 1500 && map.cm.stops.length > 1000 && gira.stations.length > 100);
   assert.match(gira.licence, /BY-SA/);
-  for (const k of ['carris', 'cm']) {
+  for (const k of ['carris']) { // the others: test/nets.test.mjs
     const ways = read('ways-' + k), known = Object.keys(map[k].ways); assert.ok(known.filter(w => ways[w]).length > known.length * 0.95, k);
     for (const [w, [line, stops, more]] of Object.entries(ways)) for (let i = 0; i < stops.length; i += 3) assert.ok(line.length > 3 && more >= 0 && (!i || (stops[i + 1] >= stops[i - 2] && stops[i + 2] >= stops[i - 1])), w);
   }

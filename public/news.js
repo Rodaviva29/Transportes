@@ -2,10 +2,10 @@
 // goes down the line as you scroll. The texts are `news` in TXT (app.js), the pictures are in public/news/.
 // For the next version: change V and DAY, the drawing at the top, those texts and the pictures.
 window.News = (() => {
-  const V = '2', DAY = '2026-12-30'; // the day it goes live
+  const V = '2.1', DAY = '2026-12-30'; // the day it goes live
   // the parts, in the order of `parts` in the texts: [name, its colour in the CSS, its pictures: 0 none, 1 for both themes, 2 one for
   // each, 4 one for each and in each language]
-  const PARTS = [['ui', 'A', 4], ['bus', 'B', 2], ['gira', 'ar-gira', 2], ['metro', 'D', 2], ['map', 'A', 1], ['push', 'B', 0], ['phone', 'C', 0]];
+  const PARTS = [['cities', 'C', 2], ['ui', 'A', 4], ['bus', 'B', 2], ['gira', 'ar-gira', 2], ['metro', 'D', 2], ['map', 'A', 1], ['push', 'B', 0], ['phone', 'C', 0]];
   // "V2" in the four lines side by side, [line, path]: they come in from the top and leave by the side
   const VEE = [
     ['A', 'M71.6 -35.5L140.8 161.5A5.5 5.5 0 0 0 151.2 161.5L200.2 22'],
