@@ -90,3 +90,7 @@ This is a personal project, not affiliated with Metropolitano de Lisboa, Carris,
 ## Star History
 
 <p align="center"><a href="https://www.star-history.com/#Jose-Maria-Martins/metrolisboa&amp;Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Jose-Maria-Martins/metrolisboa&amp;type=Date&amp;theme=dark"><img src="https://api.star-history.com/svg?repos=Jose-Maria-Martins/metrolisboa&amp;type=Date" width="720" alt="Stars over time"></picture></a></p>
+
+## License
+
+[GNU Affero General Public License v3.0](LICENSE). You can use, change and share this code. If you share a changed version, or run one as a site for others, you have to offer them its source under the same license. The data, the map and the names above keep their own terms.
