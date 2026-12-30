@@ -1,0 +1,45 @@
+# A test, not for main: do the sources of the timetables answer GitHub's servers?
+# It only downloads and checks. It writes nothing and has no access to the repository.
+name: Test the sources
+on:
+  push:
+    branches: [test/github-sources]
+permissions: {}
+jobs:
+  source:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Metro, kind: zip, url: 'https://www.metrolisboa.pt/google_transit/googleTransit.zip' }
+          - { name: Carris, kind: zip, url: 'https://gateway.carris.pt/gateway/gtfs/api/v2.8/GTFS' }
+          - { name: Carris Metropolitana, kind: zip, url: 'https://api.carrismetropolitana.pt/v2/gtfs' }
+          - { name: Carris Metropolitana stops, kind: json, url: 'https://api.carrismetropolitana.pt/v2/stops' }
+          - { name: EMEL, kind: json, url: 'https://dados.emel.pt/api/3/action/package_show?id=57181518-0708-4fb5-a7d1-69875dee8478' }
+          - { name: Cycle lanes, kind: json, url: 'https://services.arcgis.com/1dSrzEWVQn5kHHyK/arcgis/rest/services/Ciclovias/FeatureServer/0?f=json' }
+    steps:
+      - name: Download and check
+        env:
+          NAME: ${{ matrix.name }}
+          KIND: ${{ matrix.kind }}
+          URL: ${{ matrix.url }}
+        run: |
+          cat > check.mjs <<'JS'
+          const { NAME, KIND, URL: url } = process.env, t = Date.now();
+          const r = await fetch(url, { signal: AbortSignal.timeout(300000) });
+          const b = Buffer.from(await r.arrayBuffer());
+          console.log(`${NAME}: ${r.status}, ${r.headers.get('content-type')}, ${(b.length / 1e6).toFixed(2)} MB, ${((Date.now() - t) / 1000).toFixed(1)} s, modified ${r.headers.get('last-modified')}`);
+          if (!r.ok) throw new Error(`refused with ${r.status}: ${b.toString('utf8', 0, 300)}`);
+          if (KIND === 'zip') {
+            // the list at the end of a zip is only there if the whole file came
+            if (b.toString('latin1', 0, 2) !== 'PK' || b.lastIndexOf('PK\x05\x06', undefined, 'latin1') < 0) throw new Error('not a whole zip file');
+          } else {
+            const j = JSON.parse(b.toString('utf8'));
+            if (j.error || j.success === false) throw new Error('answered with an error: ' + JSON.stringify(j).slice(0, 300));
+          }
+          console.log('RESULT ok');
+          JS
+          node check.mjs
