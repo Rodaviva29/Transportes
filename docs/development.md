@@ -154,6 +154,8 @@ Variables, under `vars` in `wrangler.jsonc`. The page reads them from `/api/conf
 | `NOTIFICATIONS` | off | `true` adds notifications and favourite trips, see above. |
 | `GIRA_KEY` | open data | A secret, see [free bikes](#free-bikes). |
 
+It also runs on any computer or server with Docker, without Cloudflare: see [docker.md](docker.md).
+
 ## Refresh the timetable
 
 The weekly task keeps the trips up to date by itself (above), and `node tools/metro.mjs` does the same by hand. The rest of `public/data.js`, the tracks and the stations, only changes when the network does. To make it all again:

@@ -13,7 +13,7 @@ Read before changing something:
 ## Commands
 
 ```bash
-node --test                                        # tests for src/, public/alerts.js, public/routes.js
+node --test                                        # tests for src/, public/alerts.js, public/routes.js and the Docker server
 node --check public/app.js                         # there is no build to catch a syntax error
 python -m http.server 8765 --directory public      # the map on the timetable
 npx wrangler dev                                   # with live trains, needs .dev.vars
@@ -69,7 +69,7 @@ The `map` and `live` previews in `.claude/launch.json` run the last two.
 - The name at the top is a drawing in `index.html`, not text in a font. `public/wordmark.js` has its letters, for another `SITE_NAME`. It opens About, and on phones it is the only way there from home.
 - Notifications are off unless `NOTIFICATIONS` is on (`CONFIG.push` on the page), and those of Gira also need `GIRA_KEY`. Anything new about them has to disappear with it.
 - Nothing sends a notification directly: `tellLines()` and the others put messages on a list (`keep()` in `src/push.js`), together with what marks them as told, and `flush()` sends 40 at most in each run. `hurry()` in `src/worker.js` brings the next run forward while some are waiting.
-- Notifications are signed with a key the Durable Object makes once and keeps (`vapid` in its storage). If it is lost, everyone has to open the page again before they get any more. Never log it, nor anyone's address in `push:`.
+- Notifications are signed with a key the Durable Object makes once and keeps (`vapid` in its storage, `/data` on Docker). If it is lost, everyone has to open the page again before they get any more. Never log it, nor anyone's address in `push:`.
 - `public/alerts.js` and `public/routes.js` run on the server too: nothing of the browser in them.
 - `public/sw.js` must show something for every message, or iPhones take the permission away. It keeps no files on purpose.
 - A list to pick from is `openMenu()` in `app.js`, never a `<select>`. It sits outside the panel, which would cut it, and closes when anything scrolls. Its symbols sit exactly under those of the button. The hour is still a time field, because phones have their own wheel for it.
