@@ -1171,7 +1171,7 @@ function viewHome() {
   const n = live.length;
   const { day, sec } = now();
   let first = '';
-  if (!n && !strike(day) && !strikeNow()?.on && !(isLive && activeTrains().length)) {
+  if (!n && !strikeService() && !(isLive && activeTrains().length)) {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
