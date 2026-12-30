@@ -93,7 +93,13 @@ test('another name, and what is off is not there', async () => {
     const home = (await get(port, '/')).body;
     assert.match(home, /"name":"Transportes"/); assert.doesNotMatch(home, /"Metropolitano"/);
     assert.equal(JSON.parse((await get(port, '/manifest.webmanifest')).body).name, 'Transportes');
-    assert.match((await get(port, '/api/config.js')).body, /"name":"Transportes","hype":false,"music":false,"push":false,"gira":false/);
+    assert.match((await get(port, '/sw.js')).body, /'Transportes'/);
+    for (const page of [home, (await get(port, '/pt')).body]) {
+      const own = [...page.matchAll(/<(?:script|link)[^>]*(?:src|href)="([^":]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(m => m[1]);
+      assert.ok(own.length > 20 && own.every(x => /\?v=[\w-]{8}$/.test(x)), own.join());
+      assert.equal((await get(port, '/' + own.at(-1))).status, 200);
+    }
+    assert.match((await get(port, '/api/config')).body, /"name":"Transportes","hype":false,"music":false,"push":false,"gira":false/);
     for (const path of ['/api/push', '/api/hype']) assert.equal((await get(port, path)).status, 404, path);
   } finally { p.removeAllListeners('exit'); p.kill(); }
 });

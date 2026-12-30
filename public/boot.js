@@ -31,11 +31,11 @@
   addEventListener('error', function (e) {
     var t = e.target, name = (e.filename || '').split(/[?#]/)[0], file = name.split('/').pop();
     if (done || document.querySelector('.fail:not(.froze)')) return;
-    if (ours(t) && t.src.indexOf('/api/') < 0) show('no ' + t.src.split('/').pop());
+    if (ours(t) && t.src.indexOf('/api/') < 0) show('no ' + t.src.split(/[?#]/)[0].split('/').pop());
     // only errors in our files: browsers such as Brave run scripts of their own in the page, and theirs may fail
     else if (name.indexOf(location.origin) === 0 && /\.js$/.test(file)) show((/webgl/i.test(e.message) ? 'no WebGL' : e.message) + ' ' + file + ':' + e.lineno + ':' + e.colno + ', ' + step);
   }, true);
-  document.addEventListener('load', function (e) { if (ours(e.target) && !done) window.boot(e.target.src.split('/').pop()); }, true);
+  document.addEventListener('load', function (e) { if (ours(e.target) && !done) window.boot(e.target.src.split(/[?#]/)[0].split('/').pop()); }, true);
   addEventListener('pagehide', function () { save(''); });
   // phones close pages in the background without a word: that is not a freeze
   document.addEventListener('visibilitychange', function () { save(document.hidden || done ? '' : step); });

@@ -193,9 +193,15 @@ for (const f of readdirSync(PUBLIC, { recursive: true, withFileTypes: true })) {
   let body = readFileSync(full);
   // visits counted by Cloudflare, and the other name, belong to the original site
   if (ext === 'html') body = Buffer.from(body.toString().replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*><\/script>\s*/, '').replace('"alternateName":"metropolitano.pt",', ''));
-  if (safe !== 'Metropolitano' && ['html', 'webmanifest', 'txt'].includes(ext)) body = Buffer.from(body.toString().replace(/\bMetropolitano\b(?! de Lisboa)/g, () => safe));
+  if (safe !== 'Metropolitano' && (['html', 'webmanifest', 'txt'].includes(ext) || f.name === 'sw.js')) body = Buffer.from(body.toString().replace(/\bMetropolitano\b(?! de Lisboa)/g, () => safe));
   const text = ['html', 'js', 'css', 'json', 'svg', 'txt', 'xml', 'webmanifest'].includes(ext);
   files.set(path.replace(/(^|\/)index\.html$/, '/').replace(/\.html$/, ''), pack(TYPES[ext] ?? 'application/octet-stream', body, text));
+}
+
+// Cloudflare's proxy tells browsers to keep scripts and styles for hours, and a new page with old scripts goes wrong: their address in the page changes with them
+for (const [path, f] of files) if (f.type === TYPES.html) {
+  const body = f.body.toString().replace(/(<script [^>]*src="|<link [^>]*href=")([\w./-]+\.(?:js|css))"/g, (all, tag, name) => { const it = files.get('/' + name); return it ? `${tag}${name}?v=${it.etag.slice(1, 9)}"` : all; });
+  files.set(path, pack(f.type, Buffer.from(body), true));
 }
 
 function file(req, res, path) {

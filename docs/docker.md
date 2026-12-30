@@ -14,6 +14,7 @@ Things to know:
 
 - **Run one copy only.** Each copy would ask Metro for itself, and so does a Cloudflare deployment with the same keys.
 - If Cloudflare's proxy is in front of Coolify, set `IP_HEADER` to `cf-connecting-ip`. Otherwise many visitors seem to share one address, and an address can hold only 200 connections. Leave it alone if Cloudflare isn't there, or visitors could make their address up.
+- Scripts and styles get an address that changes with them (`app.js?v=...`), because Cloudflare's proxy tells browsers to keep them for hours. After a deploy everyone gets the new ones.
 - The address in `Content-Security-Policy` is changed to yours by itself, so there is no need to edit `public/_headers`.
 - The visit counter in the pages belongs to metropolitano.pt, so the container leaves it out.
 - The links search engines and link previews read (`canonical`, `og:image`, `sitemap.xml`) are changed to your address too.
