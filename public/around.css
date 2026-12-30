@@ -1,13 +1,23 @@
-/* The rest of Lisbon's transport (around.js). Quiet on purpose: greys, so the four lines of the metro stay the bright ones; only Gira keeps its own green.
+/* Everything but the metro (around.js). Quiet on purpose: greys, so the four lines of the metro stay the bright ones; only Gira keeps its own green.
    The map reads these colours too. */
 :root{
   --ar-bus:#55606e;--ar-bus-ink:#fff;--ar-tram:#a0522d;--ar-tram-ink:#fff;--ar-lift:#a0522d;--ar-lift-ink:#fff;
   --ar-cm:#fff;--ar-cm-ink:#2c343e;--ar-cm-edge:#7b8695;--ar-gira:#79c000;--ar-gira-logo:#fff;--ar-gira-ink:#172400;--ar-lane:#93c447;--ar-ring:#19478e;--ar-idle:#a9afb6;--ar-idle-logo:#fff;--ar-ends:#000;--ar-rim:rgba(255,255,255,.85);--ar-stop:#fff;--ar-stop-edge:#7b8695;
+  --ar-rail:#2f6f9f;--ar-rail-ink:#fff;--ar-boat:#0f7c83;--ar-boat-ink:#fff;--ar-cp:#00794a;--ar-cp-ink:#fff;--ar-name:#3b4450;--ar-name-edge:#fff;
+  --ar-mp-a:#0d84c4;--ar-mp-b:#c63920;--ar-mp-c:#6f9310;--ar-mp-d:#c89600;--ar-mp-e:#736eb0;--ar-mp-f:#d9600f;--ar-mp:#0d84c4;--ar-mp-a-ink:#fff;--ar-mp-b-ink:#fff;--ar-mp-c-ink:#fff;--ar-mp-d-ink:#1d1600;--ar-mp-e-ink:#fff;--ar-mp-f-ink:#fff;
+  --ar-ms-1:#0b84c0;--ar-ms-1-ink:#fff;--ar-ms-2:#d4a300;--ar-ms-2-ink:#1d1600;--ar-ms-3:#76860c;--ar-ms-3-ink:#fff;--ar-ms:#0b84c0;
+  --ar-mm-1:#2b6cc4;--ar-mm-1-ink:#fff;--ar-mm-2:#d2322d;--ar-mm-2-ink:#fff;--ar-mm-3:#1c8a40;--ar-mm-3-ink:#fff;--ar-mm:#2b6cc4;
+  --ar-bike:#c2571a;--ar-bike-logo:#fff;--ar-bike-ink:#fff;
   --ar-bus-body:#7d8b9d;--ar-cm-body:#eceff2;--ar-top:#f2efe6 /* the 3D ones: white coaches, and the roof of the others */
 }
 :root[data-theme=dark]{
   --ar-bus:#a9b3c0;--ar-bus-ink:#14181e;--ar-tram:#dc9670;--ar-tram-ink:#1e120b;--ar-lift:#dc9670;--ar-lift-ink:#1e120b;
   --ar-cm:#242a33;--ar-cm-ink:#dde3ea;--ar-cm-edge:#8691a0;--ar-gira:#79c000;--ar-gira-logo:#fff;--ar-gira-ink:#172400;--ar-lane:#5c8a17;--ar-ring:#4c86dd;--ar-idle:#596069;--ar-idle-logo:#c3c8cf;--ar-ends:#fff; /* lighter than their own blue and black, which can't be seen on dark cards */--ar-rim:rgba(12,14,18,.7);--ar-stop:#1b2027;--ar-stop-edge:#8691a0;
+  --ar-rail:#7db7de;--ar-rail-ink:#0c1a24;--ar-boat:#5cc0c4;--ar-boat-ink:#08201f;--ar-cp:#4fc08d;--ar-cp-ink:#06200f;--ar-name:#c9d1db;--ar-name-edge:#171b21;
+  --ar-mp-a:#38b0ea;--ar-mp-b:#ea6a52;--ar-mp-c:#aac840;--ar-mp-d:#efc22e;--ar-mp-e:#9e99dc;--ar-mp-f:#f58a45;--ar-mp:#38b0ea;--ar-mp-a-ink:#04202f;--ar-mp-b-ink:#2a0b05;--ar-mp-c-ink:#1a2200;--ar-mp-d-ink:#241c00;--ar-mp-e-ink:#14122b;--ar-mp-f-ink:#2b1303;
+  --ar-ms-1:#38b0ea;--ar-ms-1-ink:#04202f;--ar-ms-2:#f2c61d;--ar-ms-2-ink:#241c00;--ar-ms-3:#bbcf16;--ar-ms-3-ink:#1c2200;--ar-ms:#38b0ea;
+  --ar-mm-1:#6aa6f0;--ar-mm-1-ink:#081a33;--ar-mm-2:#f0736c;--ar-mm-2-ink:#2d0806;--ar-mm-3:#4fcf7b;--ar-mm-3-ink:#05230f;--ar-mm:#6aa6f0;
+  --ar-bike:#f09a5e;--ar-bike-logo:#2a1405;--ar-bike-ink:#2a1405;
   --ar-bus-body:#8f9caf;--ar-cm-body:#d9dee4;--ar-top:#e4dfd2
 }
 /* the number of a line, as on the map */
@@ -15,6 +25,14 @@
 .ar-no.tram,.ar-no.lift{border-radius:9px;background:var(--ar-tram);color:var(--ar-tram-ink)}
 .ar-no.cm{background:var(--ar-cm);color:var(--ar-cm-ink);box-shadow:inset 0 0 0 1px var(--ar-cm-edge)}
 .ar-no.gira{border-radius:9px;background:var(--ar-gira);color:var(--ar-gira-logo)}
+.ar-no.rail{border-radius:9px;background:var(--ar-rail);color:var(--ar-rail-ink)}
+.ar-no.boat{border-radius:9px;background:var(--ar-boat);color:var(--ar-boat-ink)}
+.ar-no.cp{border-radius:9px;background:var(--ar-cp);color:var(--ar-cp-ink)}
+.ar-no.mp-a{background:var(--ar-mp-a);color:var(--ar-mp-a-ink)}.ar-no.mp-b{background:var(--ar-mp-b);color:var(--ar-mp-b-ink)}.ar-no.mp-c{background:var(--ar-mp-c);color:var(--ar-mp-c-ink)}.ar-no.mp-d{background:var(--ar-mp-d);color:var(--ar-mp-d-ink)}.ar-no.mp-e{background:var(--ar-mp-e);color:var(--ar-mp-e-ink)}.ar-no.mp-f{background:var(--ar-mp-f);color:var(--ar-mp-f-ink)}
+.ar-no.ms-1{background:var(--ar-ms-1);color:var(--ar-ms-1-ink)}.ar-no.ms-2{background:var(--ar-ms-2);color:var(--ar-ms-2-ink)}.ar-no.ms-3{background:var(--ar-ms-3);color:var(--ar-ms-3-ink)}
+.ar-no.mm-1{background:var(--ar-mm-1);color:var(--ar-mm-1-ink)}.ar-no.mm-2{background:var(--ar-mm-2);color:var(--ar-mm-2-ink)}.ar-no.mm-3{background:var(--ar-mm-3);color:var(--ar-mm-3-ink)}
+.ar-no:is([class*=mp-],[class*=ms-],[class*=mm-]){border-radius:9px;min-width:24px}
+.ar-no.bike{background:var(--ar-bike);color:var(--ar-bike-logo)}
 .ar-no.gira.idle{background:var(--ar-idle);color:var(--ar-idle-logo)}
 .ar-no svg{width:20px;height:13px}
 .ar-no,.ar-key{transition:background-color .7s,color .7s,box-shadow .7s,opacity .2s}
@@ -23,6 +41,7 @@
 .ar-key{flex:none;width:9px;height:9px;margin:0 3px 0 2px;border-radius:50%;background:var(--ar-bus)}
 .ar-key.cm{background:var(--ar-cm);box-shadow:inset 0 0 0 1.5px var(--ar-cm-edge)}
 .ar-key.gira{background:var(--ar-gira)}
+.ar-key.rail{background:var(--ar-rail)}.ar-key.cp{background:var(--ar-cp)}.ar-key.mp{background:var(--ar-mp)}.ar-key.ms{background:var(--ar-ms)}.ar-key.mm{background:var(--ar-mm)}.ar-key.boat{background:var(--ar-boat)}.ar-key.bike{background:var(--ar-bike)}
 [aria-checked=false] .ar-key{opacity:.45}
 .ar-key.metro{background:conic-gradient(from 45deg,var(--D) 0 25%,var(--C) 0 50%,var(--B) 0 75%,var(--A) 0)}
 .sw.mode{padding:10px 0}
@@ -87,7 +106,7 @@
 .ar-count small{display:block;margin-top:1px;font-size:var(--t2);color:var(--mute)}
 .ar-docks{display:flex;gap:2px;margin-top:12px}
 .ar-docks i{flex:1;max-width:16px;height:16px;border-radius:3px}
-:is(.ar-docks,.ar-keys) i.any{background:var(--ar-gira)}
+:is(.ar-docks,.ar-keys) i.any{background:var(--hue,var(--ar-gira))}
 :is(.ar-docks,.ar-keys) i.electric{background:var(--ink)}
 :is(.ar-docks,.ar-keys) i.free{box-shadow:inset 0 0 0 1px var(--faint)}
 :is(.ar-docks,.ar-keys) i.idle{background:var(--press)}
@@ -118,12 +137,14 @@
 
 /* ---------- at home, and the page of each ---------- */
 .ar-tiles{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.ar-tiles.many{grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
 .ar-tiles button{display:grid;justify-items:center;gap:4px;padding:10px 4px 9px;border-radius:10px;background:var(--raised);font-size:var(--t2);font-weight:500;white-space:nowrap;transition:background-color .2s,transform .2s var(--ease)}
 .ar-tiles button:active{transform:scale(.95)}
 @media(hover:hover){.ar-tiles button:hover{background:var(--press)}}
 .ar-tiles button:only-child{grid-auto-flow:column;justify-content:center;align-items:center;gap:8px}
 .ar-glyph{flex:none;width:32px;height:22px}.vh :is(.ar-glyph.gira,.ar-glyph.carris){width:24px;height:16px}
 .ar-glyph.gira{color:var(--ar-gira)}
+.ar-glyph.plain{width:24px;color:var(--ar-bus)}.ar-glyph.plain.cm{color:var(--ar-cm-edge);stroke:currentColor}.ar-glyph.plain.rail{color:var(--ar-rail)}.ar-glyph.plain.cp{color:var(--ar-cp)}.ar-glyph.plain.mp{color:var(--ar-mp)}.ar-glyph.plain.ms{color:var(--ar-ms)}.ar-glyph.plain.mm{color:var(--ar-mm)}.ar-glyph.plain.boat{color:var(--ar-boat)}.ar-glyph.plain.bike{color:var(--ar-bike)}.ar-glyph.plain.idle{color:var(--mute)}
 .ar-glyph.gira.idle{color:var(--mute)}
 .ar-glyph.carris{fill:#fbc707}
 .ar-glyph.carris .b{fill:var(--ar-ring)}
@@ -158,6 +179,14 @@
 button.calm>.chev{width:12px;height:12px}
 .ar-notices a.calm{border-top:0}
 
+/* ---------- from city to city ---------- */
+.city .grow small{display:block;overflow:hidden;font-size:var(--t2);line-height:1.35;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}
+.city .grow{min-width:0}
+.home .row.city,.cities .row{padding:9px 0}
+.city[aria-current]{font-weight:600}
+.city[aria-current] small{font-weight:400}
+.bar.away :is(#alertBtn,.status .dot){display:none}
+
 /* ---------- what the search finds, and the page of a route ---------- */
 .found .go{min-height:52px}
 .found .go .grow small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -170,3 +199,9 @@ button.calm>.chev{width:12px;height:12px}
 .ar-heads button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
 @media(hover:hover){.ar-heads button:not([aria-pressed=true]):hover{background:var(--press)}}
 .ar-stops .grow{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* what leaves from a station, on its card */
+.ar-board{display:grid;gap:7px;min-width:190px;margin:8px 0 1px;padding:0;list-style:none}
+.ar-board .in,.ar-board small,.ar-board b{display:inline;margin:0;white-space:nowrap}
+.ar-board li{display:flex;align-items:center;gap:8px;font-size:var(--t2);white-space:nowrap}
+.ar-board li>span:nth-child(2){flex:1;overflow:hidden;max-width:190px;text-overflow:ellipsis}

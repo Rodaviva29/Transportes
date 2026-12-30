@@ -20,8 +20,8 @@ const COUNTS = [
   ...['carris', 'cm'].flatMap(k => [
     [`stops of ${k}`, all => all.map[k].stops.length, 0.85],
     [`ways of ${k}`, all => size(all.map[k].ways), 0.85],
-    [`ways of ${k} on the street`, all => size(all.ways[k]), 0.85],
   ]),
+  ['ways of carris on the street', all => size(all.ways.carris), 0.85],
   ['stations of Gira', all => all.gira.stations.length, 0.85],
   ['stations of Gira with their docks', all => all.gira.stations.filter(s => s[6]).length, 0.85],
   ['cycle lanes', all => all.lanes.own.length, 0.85],
@@ -41,7 +41,7 @@ export function read(text, stations) {
   const json = name => { const t = text(`public/around/${name}.json`); if (t === null) throw new Error(`no ${name}.json`); return JSON.parse(t); };
   json('near'); // made from src/stops.js, so it only has to be there
   const at = Object.fromEntries(stations.map(id => [id, text(`public/around/${id}.json`)]).filter(([, t]) => t !== null).map(([id, t]) => [id, JSON.parse(t)]));
-  return { at, map: json('map'), ways: { carris: json('ways-carris'), cm: json('ways-cm') }, gira: json('gira'), lanes: json('lanes'), near: JSON.parse(text('src/stops.js').replace(/^[^]*?export default /, '').replace(/;\s*$/, '')) };
+  return { at, map: json('map'), ways: { carris: json('ways-carris') }, gira: json('gira'), lanes: json('lanes'), near: JSON.parse(text('src/stops.js').replace(/^[^]*?export default /, '').replace(/;\s*$/, '')) };
 }
 export const onDisk = path => { try { return readFileSync(path, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };
 const committed = path => { try { return execFileSync('git', ['show', `HEAD:${path}`], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; } };

@@ -13,11 +13,56 @@ If you move the site to another domain, change the `wss://` address in `public/_
 
 The browser gets a list of upcoming stops per train and works out where each train should be right now. If the data is more than 2 minutes old, it uses the timetable in `public/data.js`. Each line decides for itself: one that Metro stops listing, without a notice, follows the timetable while the others stay live.
 
+## The other transport
+
+`public/nets.js` is the list of all of it, for the page, the server and the tools: each city (`PLACES`: its middle and its edges) and each network (`NETS`: its city, what it is, how it is drawn, and the pieces its positions are sent in). To add one, write it there, say how to read it in `src/transit.js` and `src/around.js`, how to get its lines in `tools/nets.mjs`, and its name in `OPS` in `public/app.js`.
+
+| City | Networks | Live positions from |
+|---|---|---|
+| Lisbon | Metro, Carris, Carris Metropolitana, Gira | below |
+| | Fertagus, Transtejo Soflusa, MobiCascais | the [GO Hub](https://go.tmlmobilidade.pt) of TML, CC BY 4.0 |
+| Porto | STCP | [Porto Digital](https://opendata.porto.digital), CC0 |
+| | Unir | GO Hub |
+| Braga | TUB | its own GTFS Realtime |
+| Barcelos | TubaBike | GBFS, CC0 |
+| Chaves | Flaviamobil | GO Hub |
+| Aveiro | Aveirobus, Busway | their own GTFS Realtime |
+| Viseu | Bora | GBFS, CC BY 4.0 |
+| Coimbra | SMTUC | [AGIT](https://planner.agit.pt), CC BY 4.0 |
+| Madeira | SIGA | GO Hub |
+| Porto | Metro do Porto | nobody: its [timetable](https://www.metrodoporto.pt/pages/337) |
+| Lisbon | Metro Sul do Tejo | nobody: its [timetable](https://mts.pt/imt/MTS-20240129.zip) |
+| Coimbra | Metrobus | nobody: its timetable, from AGIT, CC BY 4.0 |
+| The whole country | CP | nobody: its [timetable](https://publico.cp.pt/gtfs/gtfs.zip) |
+
+TUB, Aveirobus and Busway don't say under which licence their data may be used. Metro do Porto offers its timetable for apps and CP publishes its own openly, but neither names a licence. Neither does Metro Sul do Tejo.
+
+Only the city in the middle of the map is loaded and asked for (`survey()` in `public/around.js`), and from far away none is. Carris Metropolitana comes in five pieces: the middle of Lisbon, and one for each side around it, asked for only when it is in sight. `public/nets/<network>.json` has the names of the lines and the stops, and `ways-<network>.json` the streets, in pieces by the first figures of the line where it is big (`chunk()`).
+
+A line is known by its number, its direction and its variant (its "way"). Most networks say it with each position. TUB and Busway don't, or say it wrong, so `src/trips.js` has the way of each trip of their timetables. For 72 of the 370 ways of SMTUC nobody says which streets they take: those buses go straight from one point to the next, and their page says so.
+
+To make all of this again: `node tools/nets.mjs` (about a minute), or `node tools/nets.mjs <folder> stcp,tub` for only some. One that fails, or comes back with far fewer lines, stays as it was. `public/nets/until.json` says when each timetable ends; after that day the map still works, but new lines may have no name.
+
+### By the timetable: CP, Metro do Porto, Metro Sul do Tejo and the Metrobus
+
+They have `timed` in `NETS`. The server knows nothing about them: `tools/timed.mjs` puts every trip in `public/nets/<network>-times.json`, `public/timed.js` works out which trains are out there and between which stations, and `byTable()` in `public/around.js` puts them among the live ones once a second. A train like that has `run` (its times), and everything the page says about it says it is the timetable. Keep it so.
+
+- The tracks come from OpenStreetMap through [brutemaps-data](https://github.com/bquelhas/brutemaps-data), which joins them to the same two timetables. It has line D of Metro do Porto in straight lines, so that one is in `tools/tracks.json`, from OpenStreetMap too. Many ways of CP share one line: then `ways-cp-*.json` has the name of the way that has it.
+- Metro Sul do Tejo brings its own tracks, two of the six drawn from the wrong end. Its file has an old name (`MTS-20240129.zip`) but is kept up to date: in December 2026 its times were those of the search on mts.pt. If it stops changing, look for a new name there.
+- The Metrobus comes in NeTEx (`tools/netex.mjs`), and its route is in `tools/tracks.json`, made once from the drawing Metro Mondego gives out. When the line to the hospital opens, that has to be made again: `tools/nets.mjs` then says which ways have no line. Its timetable forgets the public holidays, which run like Sundays (`sundays()`).
+- Those with `sides` have a colour for each line, and their lines are always on the map.
+- CP shows all over the country (`area`), not only in the cities, and writes its stations without accents: `ACCENTS` puts them back. Suburban trains go by the name of their line (`LINES`), which must be one word.
+- Metro do Porto and the Metrobus bring out their next timetable late. For 60 days after the end the last week without holidays goes on, and the page says so. The public holidays are those in `public/data.js`.
+
+## The search
+
+`public/find.js` finds lines, stops and bike stations by what was typed, in the networks of the city on the map (`nearby()` in `public/around.js`). Each line has a page (`viewRoute()`, `#s=route:stcp:205`), and while it is open only its own vehicles are on the map. Something that was taken off the map and is opened from there shows for that visit only (`wake()`).
+
 ## Carris, Carris Metropolitana and Gira
 
 They are all on, with everything they show, until a visitor takes something off in Map and settings, under Transport. That choice is kept in the browser (`around` and `around-off`), and nothing is downloaded for one that is off, except the list of Gira stations when a metro station is opened.
 
-A second Durable Object, `Around`, asks for the positions of the vehicles about every 15 seconds for everyone, and only for the sources somebody has on. It sends each visitor only the ones around the metro, with six fields each, through a WebSocket of its own (`/api/around?on=carris,cm`). If a source fails, the last answer stays for a minute and then the page says there is no data. The metro never waits for any of this.
+A second Durable Object, `Around`, asks for the positions of the vehicles about every 15 seconds for everyone, and only for the sources somebody has on. It sends each visitor only what they have on where they are looking, with six fields each, through a WebSocket of its own (`/api/around?on=carris,cm`). If a source fails, the last answer stays for a minute and then the page says there is no data. The metro never waits for any of this.
 
 At a metro station:
 
@@ -31,7 +76,7 @@ Up close (zoom 15.6) the vehicles are 3D models with their number above, and tap
 - It never jumps (`aim()` and `spot()` in `public/around.js`). One that has fallen behind goes faster, up to 126 km/h, and only one more than 1.5 km away fades in at the new place. From afar the dots move in the same way.
 - Lines often pass twice in the same street. The stop a bus says it is going to, and where it was before, tell which time it is (`place()` in `public/around.js`).
 - The minutes to each stop are our estimate: from the last position, at the speed of the timetable. The page says so.
-- The lines are in `public/around/ways-carris.json` and `ways-cm.json`, asked for only up close or when a bus is opened. The distances in the timetable of Carris Metropolitana drift by up to 350 m, so `tools/around.mjs` puts each stop at the nearest point of the line.
+- The lines are in `public/around/ways-carris.json` and `public/nets/ways-*.json`, asked for only up close or when a bus is opened. The distances in the timetable of Carris Metropolitana drift by up to 350 m, so the tools put each stop at the nearest point of the line.
 
 ### Notices
 
@@ -83,6 +128,12 @@ To open pull requests it needs "Allow GitHub Actions to create and approve pull 
 
 It only publishes from the default branch, in the original repository or in a fork that sets the variable. On a branch that changes one of its files it does everything else, and what it made can be downloaded from the run. In Actions, "Run workflow" starts it on any other day.
 
+`node tools/around-check.mjs` compares what was just written with what is committed, and fails if a metro station, many stops or lines, or any of the next 10 days is missing.
+
+### The weekly task
+
+`.github/workflows/timetables.yml` runs on GitHub every Monday, before the metro opens, only from the default branch: `tools/around.mjs` with its check, `tools/metro.mjs` (it writes a new period of the metro in `public/data.js`) and `tools/nets.mjs`. After the tests it opens a pull request, or commits by itself where the repository variable `TIMETABLES` is `push`. One part that fails doesn't stop the others. When something needs a person, like a timetable that ends within 10 days with no newer one, it opens an issue. In a fork, set `TIMETABLES` to anything (`pull`, say) to turn it on.
+
 ## Notifications
 
 Off until `NOTIFICATIONS` is on: without it `/api/push` isn't there, nobody is asked for anything and the page shows nothing about them. The ones about Gira also need `GIRA_KEY`, because the open list of stations has no bikes to tell of.
@@ -94,9 +145,11 @@ Nothing is sent straight away. Messages go on a list in storage (`out:`), in gro
 ## Files
 
 - `src/around.js`: Carris and Carris Metropolitana for everyone (`/api/around`), and `src/transit.js`: reads what they answer. Tested by `test/around.test.mjs` and `test/transit.test.mjs`.
+- `public/nets.js`: the list of cities and networks. `public/nets/` and `src/trips.js`: their lines and stops, made by `tools/nets.mjs`. Tested by `test/nets.test.mjs`.
+- `public/timed.js`: where the trains that only have a timetable should be, from the files of `tools/timed.mjs`. Tested by `test/timed.test.mjs`.
+- `public/find.js`: the search of everything but the metro. Tested by `test/find.test.mjs`.
 - `src/stops.js` and `public/around/`: stops, lines and timetables, made by `tools/around.mjs`.
 - `public/around.js` and `public/around.css`: those buses, trams and bike stations on the map, at each metro station and in the panel.
-- `public/find.js`: the search of routes, stops and Gira stations. The metro's own is `viewSearch()` in `public/app.js`. Tested by `test/find.test.mjs`.
 - `public/buses.js`: draws the buses and trams in 3D, with their numbers. It knows nothing about where they are.
 - `src/worker.js`: serves `/api/live`, `/api/push` and `/api/hype`, and talks to Metro.
 - `src/config.js`: what a site can choose (`/api/config`), and `public/wordmark.js`: its name, drawn letter by letter. Tested by `test/config.test.mjs`.

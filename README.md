@@ -46,6 +46,10 @@ Mostly, and the map says so when it isn’t.
 | **Carris** | Live positions, about every 15 seconds | Timetable |
 | **Carris Metropolitana** | Live positions, about every 15 seconds | Live for some buses, timetable for the rest |
 | **Gira** | Stations from EMEL’s open data, not live | Not applicable |
+| **Fertagus, the boats and MobiCascais** | Live positions, about every 15 seconds | Not yet |
+| **Porto, Braga, Aveiro, Coimbra, Chaves and Madeira** (STCP, Unir, TUB, Aveirobus, Busway, SMTUC, Flaviamobil, SIGA) | Live positions, about every 15 seconds | Not yet |
+| **CP, Metro do Porto, Metro Sul do Tejo and the Metrobus of Coimbra** | Timetable only: delays don’t show | Timetable, at each station |
+| **Barcelos and Viseu** (TubaBike, Bora) | Live bikes, about once a minute | Not applicable |
 
 Metro trains have no public GPS, so between two stations their place is an estimate. If the live data stops, the metro follows the official timetable.
 
@@ -72,6 +76,11 @@ Saw something in the wrong place? [Open an issue](https://github.com/Jose-Maria-
 - **Carris:** live positions and timetable from the [Carris API](https://gateway.carris.pt/gateway/gtfs/api/v2.8/GTFS/realtime/vehiclepositions).
 - **Carris Metropolitana:** live positions, arrivals and notices from the [Carris Metropolitana API](https://api.carrismetropolitana.pt/v2), by Transportes Metropolitanos de Lisboa.
 - **Gira:** stations from [EMEL](https://dados.emel.pt), shortened, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `public/around/gira.json`.
+- **Fertagus, Transtejo Soflusa, MobiCascais, Unir, Flaviamobil and SIGA:** live positions and timetables from the [GO Hub](https://go.tmlmobilidade.pt) of Transportes Metropolitanos de Lisboa, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **STCP:** [Porto Digital](https://opendata.porto.digital) (CC0). **SMTUC** and **Bora:** under CC BY 4.0. **TubaBike:** CC0. **TUB**, **Aveirobus** and **Busway:** from the operators' own feeds.
+- **CP** and **Metro do Porto:** timetables from [CP](https://publico.cp.pt/gtfs/gtfs.zip) and [Metro do Porto](https://www.metrodoporto.pt/pages/337). Their tracks are © OpenStreetMap contributors ([ODbL](https://opendatacommons.org/licenses/odbl/)), put together by [brutemaps-data](https://github.com/bquelhas/brutemaps-data).
+- **Metro Sul do Tejo:** timetable and tracks from [Metro Transportes do Sul](https://www.mts.pt).
+- **Metrobus of Coimbra:** timetable and route from [Metro Mondego](https://www.metromondego.pt), through [AGIT](https://planner.agit.pt), under CC BY 4.0.
 - **Cycle lanes:** [Câmara Municipal de Lisboa](https://geodados-cml.hub.arcgis.com) (CC0).
 - **Map:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org).
 

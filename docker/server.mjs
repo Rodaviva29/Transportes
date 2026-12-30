@@ -138,7 +138,7 @@ function upgrade(req, tcp) {
   let from = null;
   try { from = new URL(req.headers.origin).host; } catch {}
   const [path, query] = req.url.split('?'), bus = path === '/api/around', it = bus ? near : live;
-  const on = bus ? wanted(new URLSearchParams(query)) : [], tags = bus ? ['ip:' + ip, ...on] : [ip];
+  const on = bus ? wanted(new URLSearchParams(query)) : [], tags = bus ? ['ip:' + ip] : [ip];
   if (!bus && path !== '/api/live') return refuse('404 Not Found');
   if (req.method !== 'GET' || req.headers.upgrade?.toLowerCase() !== 'websocket' || !key || req.headers['sec-websocket-version'] !== '13' || (bus && !on.length)) return refuse('400 Bad Request');
   if (from !== req.headers.host?.toLowerCase()) return refuse('403 Forbidden'); // our own pages only
@@ -146,7 +146,7 @@ function upgrade(req, tcp) {
 
   const accept = createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   tcp.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
-  const s = new Socket(tcp, bus ? 'around' : 'live', tags);
+  const s = new Socket(tcp, bus ? 'around' : 'live', tags); s.deserializeAttachment = () => on;
   if (bus) return near.ctx.waitUntil(near.welcome(s, on));
   live.ctx.waitUntil(live.soon());
   live.ctx.waitUntil(live.get().then(d => live.send([s], d)));

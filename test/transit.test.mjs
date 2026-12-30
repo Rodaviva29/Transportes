@@ -28,7 +28,7 @@ test('Carris: no buses is an answer, a broken file or a web page is not', () => 
 const cm = o => ({ id: '[LA77N]540', lat: 38.75, lon: -9.2, bearing: 203, line_id: '1706', pattern_id: '[0YAF4][LA77N]1706_0_2', license_plate: 'AA-00-AA', timestamp: (NOW - 20) * 1000, ...o });
 test('Carris Metropolitana: milliseconds become seconds, and the timetable is taken off the names', () => {
   assert.deepEqual(readCM([cm(), cm({ id: '[LA77N]7', stop_id: '060363' })], NOW), [['540', -9.2, 38.75, '1706_0_2', NOW - 20, ''], ['7', -9.2, 38.75, '1706_0_2', NOW - 20, '060363']]);
-  assert.deepEqual(readCM([cm({ lat: 38.868, lon: -9.354 }), cm({ timestamp: (NOW - OLD) * 1000 }), cm({ pattern_id: null }), cm({ lat: null }), cm({ timestamp: null })], NOW), []);
+  assert.deepEqual(readCM([cm({ lat: 41.15, lon: -8.61 }), cm({ timestamp: (NOW - OLD) * 1000 }), cm({ pattern_id: null }), cm({ lat: null }), cm({ timestamp: null })], NOW), []);
   assert.throws(() => readCM({ message: 'error' }, NOW));
   assert.equal(bare('1706_0_2'), '1706_0_2');
 });

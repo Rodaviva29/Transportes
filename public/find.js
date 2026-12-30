@@ -22,10 +22,10 @@ window.Find = (() => {
   const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110540);
 
   // the routes of a network: { line, heads: [[where it goes, its ways], ...] }, the usual ways first. ways: { id: [line, where it goes] },
-  // where the id ends in the variant and the direction: 106_0/1, 1510_0_2
+  // where the id ends in the variant and the direction: 106_0/1, 1510_0_2. Those by the timetable (S1-260-273) don't, and come with the longest first
   function routes(ways) {
     const all = new Map(), usual = id => +id.split(/[_/]/).at(-2) || 0;
-    for (const id of Object.keys(ways).sort((a, b) => usual(a) - usual(b) || (a < b ? -1 : 1))) {
+    for (const id of Object.keys(ways).sort((a, b) => usual(a) - usual(b) || (!/[_/]/.test(a + b) ? 0 : a < b ? -1 : 1))) {
       const [line, head] = ways[id]; if (!line) continue;
       const r = all.get(line) || { line, heads: [] }, h = r.heads.find(x => x[0] === head); all.set(line, r);
       if (h) h[1].push(id); else r.heads.push([head, [id]]);

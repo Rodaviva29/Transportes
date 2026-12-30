@@ -3,9 +3,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-const TITLE = 'Metropolitano · Lisboa em direto, num mapa 3D';
+const TITLE = 'Metropolitano · Lisboa, Porto e mais, em direto num mapa 3D';
 const SHARE = 'Vê Lisboa a andar, em direto';
-const TEXT = 'Metro, autocarros, elétricos e bicicletas de Lisboa num mapa 3D, em direto, com as próximas chegadas e os avisos. Toca num e segue viagem com ele.';
+const TEXT = 'Metro, comboios, autocarros, elétricos e bicicletas de Lisboa, do Porto e de outras cidades num mapa 3D, com posições em direto e as próximas chegadas. Toca num e segue viagem com ele.';
 const SWAPS = [
   [/<html lang="en">/, '<html lang="pt-PT">'],
   [/<title>.*?<\/title>/, `<title>${TITLE}</title>`],

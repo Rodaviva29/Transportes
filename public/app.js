@@ -12,12 +12,16 @@ const CONFIG = { name: 'Metropolitano', hype: false, music: false, push: false, 
 
 // ---------- language ----------
 const plural = (n, one, many, shown = n) => `${shown} ${n === 1 ? one : many}`;
+const OPS = Object.fromEntries(Object.entries(Nets.NETS).map(([k, n]) => [k, n.name])); // what each operator is called, the same in both languages
+// who the data of the other places comes from, and on what terms
+const CREDITS = (tml, stcp, smtuc, bora, tuba, and, ours, tables, tracks) => { const to = (u, x) => `<a href="${u}" target="_blank" rel="noopener">${x}</a>`, BY = to('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0');
+  return `${tml}: ${to('https://go.tmlmobilidade.pt', 'TML GO')}, ${BY}. ${stcp}: ${to('https://opendata.porto.digital', 'Porto Digital')}, CC0. ${smtuc}, ${to('https://www.metromondego.pt', 'Metro Mondego')}: ${to('https://planner.agit.pt', 'AGIT')}, ${BY}. ${bora}: ${to('https://www.cimvdl.pt', 'CIM Viseu Dão Lafões')}, ${BY}. ${tuba}: ${to('https://www.tubabike.pt', 'nextbike')}, CC0. ${to('https://www.tub.pt', 'TUB')}, ${to('https://www.aveirobus.pt', 'Aveirobus')} ${and} ${to('https://www.busway-cira.pt', 'Busway')}: GTFS. ${tables}: ${to('https://www.cp.pt', 'CP')} ${and} ${to('https://www.metrodoporto.pt', 'Metro do Porto')}, ${tracks} OpenStreetMap (${to('https://github.com/bquelhas/brutemaps-data', 'brutemaps-data')}, ODbL). ${tables}: ${to('https://www.mts.pt', 'Metro Sul do Tejo')}. ${ours}.`; };
 const TXT = {
   en: {
-    code: 'en', dec: '.', title: `${CONFIG.name} · Lisbon live, on a 3D map`,
-    map: '3D map of Lisbon’s public transport', canvas: 'Map', panel: 'Resize panel', placeholder: 'Station, route or stop', search: 'Search stations, routes and stops', closeSearch: 'Close search',
+    code: 'en', dec: '.', title: `${CONFIG.name} · Lisbon, Porto and more, live on a 3D map`,
+    map: '3D map of public transport', canvas: 'Map', panel: 'Resize panel', placeholder: 'Station, route or city', search: 'Search stations, routes, stops and cities', closeSearch: 'Close search',
     north: 'Reset north', aboutBtn: 'About this map, and credits', nearest: 'Nearest station',
-    near: 'Near me', here: 'My location', nearHead: 'Location button shows', nears: ['My location', 'Nearest station'], geoFar: 'You’re outside the area of this map.', alertsBtn: 'Alerts', alerts: 'Service alerts', nAlerts: n => plural(n, 'service alert', 'service alerts'), good: 'Good service', closed: 'Service closed', noStatus: 'Service alerts unavailable',
+    near: 'Near me', here: 'My location', cities: 'Cities', changeCity: 'Change city', cityName: { lisboa: 'Lisbon' }, citiesNote: 'The map only loads what runs in the city you are looking at. CP, Metro do Porto, Metro Sul do Tejo and the Metrobus of Coimbra follow the timetable, the rest is live.', nearHead: 'Location button shows', nears: ['My location', 'Nearest station'], geoFar: 'You’re outside the area of this map.', alertsBtn: 'Alerts', alerts: 'Service alerts', nAlerts: n => plural(n, 'service alert', 'service alerts'), good: 'Good service', closed: 'Service closed', noStatus: 'Service alerts unavailable',
     noStatusText: 'Metro isn’t telling us about its lines right now. This doesn’t mean everything is running normally.', alertsFrom: 'From Metropolitano de Lisboa', showMap: 'Show on the map',
     kinds: { halted: 'Service suspended', delays: 'Delays', special: 'Special service', closed: 'Service closed', notice: 'Notice', strike: 'Strike' },
     causes: { signal: 'signal fault', train: 'train fault', power: 'power failure', outside: 'cause outside Metro', passenger: 'incident with a passenger', station: 'fault at a station' },
@@ -27,7 +31,7 @@ const TXT = {
     line: l => `${l} line`, showLine: l => `Show the ${l} line`, showWhole: 'Show whole line', station: s => `${s} station`, save: 'Save station', back: 'Back',
     trains: n => plural(n, 'train', 'trains'), running: (n, shown) => plural(n, 'train running now', 'trains running now', shown), stops: n => plural(n, 'stop', 'stops'),
     trainTo: h => `Train to ${h}`, towards: 'Train to', trainAria: (l, h, s) => `${l} train to ${h}: ${s}`, atStation: s => `At ${s}`,
-    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strikeDay: 'Strike on 31 December', strike: 'Metro closes from 6:30 to 19:00. Then a few trains run until 3:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', openThen: 'Open stations, from 19:00 to 3:00', strikeOpen: 'Strike on 31 December: open from 19:00 to 3:00', strikeClosed: 'Strike on 31 December: this station does not open', saved: 'Saved', lines: 'Metro', noMatch: 'Nothing matches that.',
+    firstTrains: t => `First trains from ${t}.`, resumes: 'Service resumes in the morning.', strikeDay: 'Strike on 31 December', strike: 'Metro closes from 6:30 to 19:00. Then a few trains run until 3:00, only at 18 stations.', strikeLive: 'We only show the trains Metro confirms.', openThen: 'Open stations, from 19:00 to 3:00', strikeOpen: 'Strike on 31 December: open from 19:00 to 3:00', strikeClosed: 'Strike on 31 December: this station does not open', saved: 'Saved', lines: 'Metro', noMatch: 'Nothing here matches that. To look in another city, open that city first.',
     fromYou: d => `${d} from you`, arrivals: 'Arrivals', liveTag: 'live', ttTag: 'timetable', noTrains: 'No trains listed right now.',
     now: 'now', gone: 'No longer reporting', leaves: (s, t) => `Leaves ${s} at ${t}`, arrived: s => `Arrived at ${s}`, stopped: s => `Stopped at ${s}`,
     waiting: s => `Waiting · next: ${s}`, moving: (s, t) => `Next: ${s} · ${t}`,
@@ -45,17 +49,17 @@ const TXT = {
     trips: 'Favourite trips', tripsNote: 'Get the next trains, and any problem on the way, at the time you choose.', addTrip: 'Add a trip', tripFromHere: 'Remind me of a trip from here', from: 'From', dest: 'To', when: 'Leaving at', days: 'Days', tell: 'Tell me', aheads: ['On time', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} before`,
     dayNames: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], everyDay: 'Every day', allDays: 'Every day', times: 'Pick a time', weekdays: 'Weekdays', weekend: 'Weekends', saveTrip: 'Save', removeTrip: 'Remove trip', cancel: 'Cancel',
     around: {
-      dec: '.', locale: 'en-GB', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticeWord: n => n === 1 ? 'notice' : 'notices', noNotices: 'No notices on the lines near the metro.', carrisSite: 'Notices on Carris’s own site', noticesHead: 'Notices', onSite: 'on its own site', idleDocks: n => `${plural(n, 'station', 'stations')} out of service`, allDocks: 'Every station is in service.', until: d => `until ${d}`, fromDay: d => `from ${d}`, effects: { detour: 'Detour', delays: 'Delays', fewer: 'Fewer buses', none: 'No service', changed: 'Changed service', more: 'Timetable change', stop: 'Stop moved' }, nearHead: 'Nearest to the middle of the map', running: { carris: () => 'running now', cm: () => 'running now', gira: n => n === 1 ? 'bike free' : 'bikes free' }, stationWord: n => n === 1 ? 'station' : 'stations', idleWord: n => n === 1 ? 'station out of service' : 'stations out of service', what: { carris: 'City buses and trams', cm: 'Buses around Lisbon', gira: 'Shared bikes and cycle lanes' }, none: 'No data right now',
-      kinds: { bus: 'Bus', tram: 'Tram', lift: 'Funicular or lift' }, seen: s => `Seen here ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'} ago`, giraNo: n => `Gira station ${n}`, open: (a, b) => `${a} to ${b}`, bikes: n => plural(n, 'bike', 'bikes'),
+      dec: '.', locale: 'en-GB', names: OPS, tiles: { ...OPS, cm: 'Carris M.', mdp: 'Metro', mts: 'Metro Sul', ttsl: 'Boats', mobi: 'Cascais', siga: 'SIGA' }, by: OPS, noticeWord: n => n === 1 ? 'notice' : 'notices', noNotices: 'No notices on the lines near the metro.', carrisSite: 'Notices on Carris’s own site', noticesHead: 'Notices', onSite: 'on its own site', idleDocks: n => `${plural(n, 'station', 'stations')} out of service`, allDocks: 'Every station is in service.', until: d => `until ${d}`, fromDay: d => `from ${d}`, effects: { detour: 'Detour', delays: 'Delays', fewer: 'Fewer buses', none: 'No service', changed: 'Changed service', more: 'Timetable change', stop: 'Stop moved' }, nearHead: 'Nearest to the middle of the map', running: { carris: () => 'running now', cm: () => 'running now', gira: n => n === 1 ? 'bike free' : 'bikes free' }, stationWord: n => n === 1 ? 'station' : 'stations', idleWord: n => n === 1 ? 'station out of service' : 'stations out of service', what: { carris: 'City buses and trams', cm: 'Buses around Lisbon', cp: 'Trains, by the timetable', mdp: 'Trams of the metro, by the timetable', mts: 'Trams in Almada, by the timetable', mm: 'To Lousã and Serpins, by the timetable', fertagus: 'Trains over the bridge, to Setúbal', ttsl: 'Boats across the Tagus', mobi: 'Buses in Cascais', gira: 'Shared bikes and cycle lanes', stcp: 'Buses in Porto', unir: 'Buses around Porto', tub: 'Buses in Braga', tuba: 'Shared bikes', flavia: 'Buses in Alto Tâmega', aveirobus: 'City buses', busway: 'Buses around Aveiro', bora: 'Shared bikes in Viseu Dão Lafões', smtuc: 'Buses in Coimbra', siga: 'Buses in Madeira and Porto Santo' }, fleets: { rail: 'Trains', boat: 'Boats' }, noWay: 'We don’t know which streets this line takes.', noneNow: 'Nothing running right now.', bikesFrom: n => `${n} bike station`, none: 'No data right now',
+      kinds: { bus: 'Bus', tram: 'Tram', lift: 'Funicular or lift', rail: 'Train', metro: 'Metro', boat: 'Boat' }, byTable: 'By the timetable', atEnd: 'At its last station.', arrived: 'It has got to its last station.', noneSoon: 'Nothing in the next three hours.', tableNote: 'Where they should be by the timetable. Delays, cancellations and strikes don’t show.', oldTable: d => `The timetable ended on ${d}, and the new one isn’t out yet: these are the times of the last one.`, tableFoot: by => `Worked out from the timetable of ${by}. Nobody publishes where they are, so delays don’t show.`, seen: s => `Seen here ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'} ago`, giraNo: n => `Gira station ${n}`, open: (a, b) => `${a} to ${b}`, bikes: n => plural(n, 'bike', 'bikes'),
       near: 'Buses nearby', nearGira: 'Nearest Gira station', live: 'Live', timetable: 'timetable', more: n => `${n} more`, fewer: 'Fewer', wait: 'Looking for buses…', noBuses: 'No buses in the next hour and a half.', noneOf: n => `No data from ${n} right now.`, over: 'Our copy of Carris’s timetable has run out.',
-      others: 'Other transport', routes: 'Routes', stopsHead: 'Stops', docksHead: 'Gira stations', seeking: 'Looking…', notAll: 'Some of the results couldn’t be loaded. Try again in a moment.', noRoute: 'No route with that number.', noStops: 'We don’t have the stops of this one.', heads: 'Where it goes', onRoute: () => 'running now', stopCount: n => plural(n, 'stop', 'stops'),
-      called: { gira: ['Gira', 'bikes', 'bicycles', 'shared bikes'], carris: ['Carris', 'buses', 'trams', 'funiculars', 'lifts'], cm: ['Carris Metropolitana', 'buses'] }, // what each answers to in the search
-      parts: { bus: 'Buses', tram: 'Trams and funiculars', numbers: 'Line numbers', stops: 'Stops', docks: 'Stations', idle: 'Stations out of service', lanes: 'Cycle lanes', quiet: 'Streets shared with cars' },
+      others: 'Other transport', routes: 'Routes', stopsHead: 'Stops', docksHead: 'Bike stations', seeking: 'Looking…', notAll: 'Some of the results couldn’t be loaded. Try again in a moment.', noRoute: 'No route with that number.', noStops: 'We don’t have the stops of this one.', heads: 'Where it goes', onRoute: () => 'running now', stopCount: n => plural(n, 'stop', 'stops'),
+      called: { bus: ['buses'], rail: ['trains'], boat: ['boats', 'ferries'], bikes: ['bikes', 'bicycles'], carris: ['trams', 'funiculars', 'lifts'], cp: ['Alfa Pendular', 'Intercidades', 'Regional', 'InterRegional'], mdp: ['metro', 'trams'], mts: ['metro', 'trams', 'MST', 'MTS'], mm: ['metro', 'Metro Mondego', 'buses'] }, // what each answers to in the search
+      parts: { bus: 'Buses', tram: 'Trams and funiculars', numbers: 'Line numbers', lines: 'Lines on the map', stops: 'Stops', docks: 'Stations', idle: 'Stations out of service', lanes: 'Cycle lanes', quiet: 'Streets shared with cars' },
       nextStop: (s, m) => `Next: ${s} · ${m}`, nextStops: 'Next stops', estimate: 'estimate', moreStops: (n, m, h) => `${plural(n + m, 'more stop', 'more stops')} to ${h}`, beyond: n => `And ${plural(n, 'more stop', 'more stops')} beyond this map.`,
       lostHead: 'Gone from the map', lost: 'It stopped saying where it is.', offWay: 'Away from its usual route.', loading: 'Looking up its route…', foot: n => `Live position from ${n}, shown a few seconds behind. The minutes are our estimate, at the speed of the timetable.`,
-      docks: 'Docks', hours: 'Hours', isOpen: 'Open now', isShut: 'Closed now', nearMetro: 'Nearest metro', noBikes: 'We can’t say how many bikes are here right now.', counting: 'Counting the bikes…', giraOff: 'Turn on Gira in Map and settings to see how many bikes are here.', outOfUse: 'Out of service',
+      docks: 'Docks', hours: 'Hours', isOpen: 'Open now', isShut: 'Closed now', nearMetro: 'Nearest metro', noBikes: 'We can’t say how many bikes are here right now.', counting: 'Counting the bikes…', giraOff: 'Turn on the bikes in Map and settings to see how many are here.', outOfUse: 'Out of service',
       reported: s => `Live · reported ${s < 60 ? 'just now' : Math.round(s / 60) + ' min ago'}`, bikeWord: n => n === 1 ? 'bike' : 'bikes', dockWord: n => n === 1 ? 'free dock' : 'free docks', split: (e, c) => `${e} electric, ${c} classic`, electric: 'Electric', classic: 'Classic', bikesKey: 'Bikes', freeKey: 'Free', idleKey: n => `${n} not in use`,
-      credits: (d, live) => `Buses and trams: Carris and Transportes Metropolitanos de Lisboa (Carris Metropolitana), live positions and timetables. Gira stations: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, shortened, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. ${live ? 'Free bikes and docks: the Gira service itself, about once a minute; it isn’t open data. ' : ''}Cycle lanes in the city, and how many docks each station has: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>.`
+      credits: (d, live) => `Buses and trams: Carris and Transportes Metropolitanos de Lisboa (Carris Metropolitana), live positions and timetables. Gira stations: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, shortened, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. ${live ? 'Free bikes and docks: the Gira service itself, about once a minute; it isn’t open data. ' : ''}Cycle lanes in the city, and how many docks each station has: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>. ${CREDITS('Live positions and timetables of Fertagus, Transtejo Soflusa, MobiCascais, Unir, Flaviamobil and SIGA', 'STCP', 'SMTUC', 'Bora', 'TubaBike', 'and', 'Everything is shortened and adapted by us', 'Timetables', 'with tracks from')}`
     },
     hype: {
       open: 'Give this project some Hype', title: 'Like this map?', close: 'Close', many: 'Hype', first: 'Be the first!', give: 'Give Hype', thanks: 'Thank you!',
@@ -63,12 +67,13 @@ const TXT = {
       full: 'There was a lot of Hype from this connection today. Try again tomorrow.', failed: 'Your Hype wasn’t counted. Try again in a moment.'
     },
     news: {
-      title: 'What’s new', version: 'Version 2', row: 'What’s new', close: 'Close', done: 'Go to the map',
-      lead: 'Version 2 brings a new interface and adds buses, trams and bikes to the metro map. The main changes are listed below.',
+      title: 'What’s new', version: 'Version 2.1', row: 'What’s new', close: 'Close', done: 'Go to the map',
+      lead: 'Version 2.1 takes the map to other cities of Portugal and adds the trains of CP. Below it is everything version 2 brought.',
       thanks: 'Special thanks', role: 'Contributor to this version', site: 'Personal site',
       all: ['Thank you to the community', 'A special thank you to everyone for the feedback and for the warm welcome given to this project.'],
       says: [CONFIG.gira ? ['Gira 407: bikes available', '3 bikes and 11 free docks.'] : ['Yellow line: delays', 'There are delays on the line.'], ['Bus 1706 · Colégio Militar/Luz', 'To Casal Mira: 4 min, 19 min, 34 min.']],
       parts: [
+        ['More of Portugal', 'Porto, Braga, Barcelos, Chaves, Aveiro, Viseu, Coimbra and Madeira are on the map, and Lisbon has gained Fertagus, Metro Sul do Tejo, the boats and MobiCascais.', 'The city can be changed on the home screen, and only the one on the map is loaded. The trains of CP, all over the country, Metro do Porto, Metro Sul do Tejo and the Metrobus of Coimbra follow the timetable, because nobody publishes where they are: delays don’t show. Search finds lines, stops and stations in the city on the map, and each line has a page of its own.', 'Choose a city'],
         ['New interface', 'The interface has been redesigned and is clearer and smoother.', `On phones, the panel follows the finger and the whole experience has been improved. The cards for stations, lines and trains have been rebuilt, dark mode is available throughout the app, and changes between pages, scenes and themes are smoother. Keyboard shortcuts have been added, and the home screen shows how many trains, buses,${CONFIG.gira ? ' bikes' : ''} and stations there are at the moment.`, ''],
         ['Buses and trams', 'Carris and Carris Metropolitana vehicles appear on the map, live and in 3D.', 'Any of them can be followed, with its line and next stops. Each metro station lists the buses that stop nearby, and detours and changed stops on Carris Metropolitana are shown.', 'Follow a bus'],
         ['Gira', 'Up close, stations are drawn in 3D, with their docks.', `Opening a station brings the map closer, until each dock can be seen. The city’s cycle lanes are on the map too.${CONFIG.gira ? ' Stations out of service are marked and can be hidden.' : ''}`, 'See a station'],
@@ -78,8 +83,8 @@ const TXT = {
         ['On the phone', 'An experience that feels more alive and native.', `Transitions, buttons, gestures and everything else feel smoother and more responsive. Search opens with every line and station listed. The web app (PWA) can be installed on the phone${CONFIG.push ? ', which allows notifications' : ''}, on the iPhone the view goes from edge to edge of the screen, and much more!`, '']
       ]
     },
-    about: 'About', tag: 'Lisbon’s transport, live.', lead: 'Metro, buses, trams and bikes, where they are right now. Tap one and ride along.',
-    howHead: 'How it works', howText: 'Metro publishes when the next trains reach each platform, and the map works out where each one is. Between stations that’s an estimate. Without live data, it follows the timetable.',
+    about: 'About', tag: 'Public transport, live.', lead: 'Metro, trains, buses, trams and bikes in Lisbon, Porto and other cities. Tap one and ride along.',
+    howHead: 'How it works', howText: 'Metro publishes when the next trains reach each platform, and the map works out where each one is. Between stations that’s an estimate. Without live data, it follows the timetable. CP, Metro do Porto, Metro Sul do Tejo and the Metrobus of Coimbra don’t say where theirs are, so those always follow the timetable.',
     expired: 'Our timetable is out of date. Without live data, trains may be in the wrong place.',
     privacyHead: 'Privacy', privacyText: `Your location never leaves your device. No cookies, no accounts. ${CONFIG.push ? 'If you turn notifications on, our server keeps the lines and trips you chose and your browser’s address for them, until you turn them off. ' : ''}Cloudflare counts visits.`,
     dataHead: 'Data', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (live arrivals, CC BY 4.0, and timetable), © ${osm} contributors, ${ofm}, © ${omt}. Heights: ${dem}. Not affiliated with Metropolitano de Lisboa.`,
@@ -87,10 +92,10 @@ const TXT = {
     keysHead: 'Shortcuts', keys: ['Near me', 'Follow selected train', 'Search', 'Back', 'Move (or the arrows)', 'Turn', 'Faster', 'Zoom', 'Shortcuts'], or: 'or'
   },
   pt: {
-    code: 'pt-PT', dec: ',', title: `${CONFIG.name} · Lisboa em direto, num mapa 3D`,
-    map: 'Mapa 3D dos transportes de Lisboa', canvas: 'Mapa', panel: 'Ajustar o painel', placeholder: 'Estação, linha ou paragem', search: 'Procurar estações, linhas e paragens', closeSearch: 'Fechar a pesquisa',
+    code: 'pt-PT', dec: ',', title: `${CONFIG.name} · Lisboa, Porto e mais, em direto num mapa 3D`,
+    map: 'Mapa 3D dos transportes', canvas: 'Mapa', panel: 'Ajustar o painel', placeholder: 'Estação, linha ou cidade', search: 'Procurar estações, linhas, paragens e cidades', closeSearch: 'Fechar a pesquisa',
     north: 'Virar o mapa para norte', aboutBtn: 'Sobre este mapa e créditos', nearest: 'Estação mais próxima',
-    near: 'Perto de mim', here: 'Onde estou', nearHead: 'O botão de localização mostra', nears: ['Onde estou', 'Estação mais próxima'], geoFar: 'Estás fora da área deste mapa.', alertsBtn: 'Avisos', alerts: 'Avisos de serviço', nAlerts: n => plural(n, 'aviso de serviço', 'avisos de serviço'), good: 'Sem perturbações', closed: 'Serviço encerrado', noStatus: 'Avisos indisponíveis',
+    near: 'Perto de mim', here: 'Onde estou', cities: 'Cidades', changeCity: 'Mudar de cidade', cityName: {}, citiesNote: 'O mapa só carrega o que circula na cidade que estás a ver. A CP, o Metro do Porto, o Metro Sul do Tejo e o Metrobus de Coimbra seguem o horário, o resto está em direto.', nearHead: 'O botão de localização mostra', nears: ['Onde estou', 'Estação mais próxima'], geoFar: 'Estás fora da área deste mapa.', alertsBtn: 'Avisos', alerts: 'Avisos de serviço', nAlerts: n => plural(n, 'aviso de serviço', 'avisos de serviço'), good: 'Sem perturbações', closed: 'Serviço encerrado', noStatus: 'Avisos indisponíveis',
     noStatusText: 'Neste momento, o Metro não nos dá o estado das linhas. Isto não quer dizer que esteja tudo normal.', alertsFrom: 'Do Metropolitano de Lisboa', showMap: 'Ver no mapa',
     kinds: { halted: 'Circulação interrompida', delays: 'Perturbações', special: 'Serviço especial', closed: 'Serviço encerrado', notice: 'Aviso', strike: 'Greve' },
     causes: { signal: 'avaria na sinalização', train: 'avaria de comboio', power: 'falha de energia', outside: 'causa alheia ao Metro', passenger: 'incidente com passageiro', station: 'anomalia numa estação' },
@@ -100,7 +105,7 @@ const TXT = {
     line: l => `Linha ${l}`, showLine: l => `Mostrar a linha ${l}`, showWhole: 'Mostrar a linha completa', station: s => `Estação ${s}`, save: 'Guardar estação', back: 'Voltar',
     trains: n => plural(n, 'comboio', 'comboios'), running: (n, shown) => plural(n, 'comboio a circular', 'comboios a circular', shown), stops: n => plural(n, 'estação', 'estações'),
     trainTo: h => `Comboio para ${h}`, towards: 'Comboio para', trainAria: (l, h, s) => `Comboio da linha ${l} para ${h}: ${s}`, atStation: s => `${s} · na estação`,
-    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strikeDay: 'Greve a 31 de dezembro', strike: 'O Metro fecha das 6:30 às 19:00. Depois circulam poucos comboios até às 3:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', openThen: 'Estações abertas, das 19:00 às 3:00', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 3:00', strikeClosed: 'Greve a 31 de dezembro: esta estação não abre', saved: 'Guardadas', lines: 'Metro', noMatch: 'Não encontrámos nada com esse nome.',
+    firstTrains: t => `Primeiros comboios às ${t}.`, resumes: 'O serviço recomeça de manhã.', strikeDay: 'Greve a 31 de dezembro', strike: 'O Metro fecha das 6:30 às 19:00. Depois circulam poucos comboios até às 3:00, só em 18 estações.', strikeLive: 'Só mostramos os comboios que o Metro confirmar.', openThen: 'Estações abertas, das 19:00 às 3:00', strikeOpen: 'Greve a 31 de dezembro: aberta das 19:00 às 3:00', strikeClosed: 'Greve a 31 de dezembro: esta estação não abre', saved: 'Guardadas', lines: 'Metro', noMatch: 'Não encontrámos nada com esse nome aqui. Para procurar noutra cidade, abre primeiro essa cidade.',
     fromYou: d => `a ${d} de ti`, arrivals: 'Chegadas', liveTag: 'em direto', ttTag: 'horário', noTrains: 'Sem comboios anunciados neste momento.',
     now: 'agora', gone: 'Sem dados deste comboio', leaves: (s, t) => `Parte às ${t}: ${s}`, arrived: s => `Chegou: ${s}`, stopped: s => `Parado: ${s}`,
     waiting: s => `À espera · próxima: ${s}`, moving: (s, t) => `Próxima: ${s} · ${t}`,
@@ -118,17 +123,17 @@ const TXT = {
     trips: 'Trajetos favoritos', tripsNote: 'À hora que escolheres, dizemos-te os próximos comboios e se há problemas no caminho.', addTrip: 'Adicionar trajeto', tripFromHere: 'Lembrar-me de um trajeto a partir daqui', from: 'De', dest: 'Para', when: 'Hora de partida', days: 'Dias', tell: 'Avisar', aheads: ['À hora', '15 m', '30 m', '1 h', '2 h'], ahead: s => `${s} antes`,
     dayNames: ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'], everyDay: 'Todos os dias', allDays: 'Todos', times: 'Escolher a hora', weekdays: 'Dias úteis', weekend: 'Fim de semana', saveTrip: 'Guardar', removeTrip: 'Remover trajeto', cancel: 'Cancelar',
     around: {
-      dec: ',', locale: 'pt-PT', names: { carris: 'Carris', cm: 'Carris Metropolitana', gira: 'Gira' }, tiles: { gira: 'Gira', carris: 'Carris', cm: 'Carris M.' }, noticeWord: n => n === 1 ? 'aviso' : 'avisos', noNotices: 'Sem avisos nas linhas perto do metro.', carrisSite: 'Avisos no site da Carris', noticesHead: 'Avisos', onSite: 'no site oficial', idleDocks: n => `${plural(n, 'estação', 'estações')} fora de serviço`, allDocks: 'Todas as estações estão em serviço.', until: d => `até ${d}`, fromDay: d => `a partir de ${d}`, effects: { detour: 'Desvio', delays: 'Atrasos', fewer: 'Menos autocarros', none: 'Sem serviço', changed: 'Serviço alterado', more: 'Alteração de horário', stop: 'Paragem mudada' }, nearHead: 'Mais perto do centro do mapa', running: { carris: () => 'a circular', cm: () => 'a circular', gira: n => n === 1 ? 'bicicleta livre' : 'bicicletas livres' }, stationWord: n => n === 1 ? 'estação' : 'estações', idleWord: n => n === 1 ? 'estação fora de serviço' : 'estações fora de serviço', what: { carris: 'Autocarros e elétricos da cidade', cm: 'Autocarros à volta de Lisboa', gira: 'Bicicletas e ciclovias' }, none: 'Sem dados neste momento',
-      kinds: { bus: 'Autocarro', tram: 'Elétrico', lift: 'Ascensor' }, seen: s => `Posição de há ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'}`, giraNo: n => `Estação Gira ${n}`, open: (a, b) => `das ${a} às ${b}`, bikes: n => plural(n, 'bicicleta', 'bicicletas'),
+      dec: ',', locale: 'pt-PT', names: OPS, tiles: { ...OPS, cm: 'Carris M.', mdp: 'Metro', mts: 'Metro Sul', ttsl: 'Barcos', mobi: 'Cascais', siga: 'SIGA' }, by: { ...Object.fromEntries(Object.entries(OPS).map(([k, n]) => [k, 'da ' + n])), tub: 'dos TUB', smtuc: 'dos SMTUC', mdp: 'do Metro do Porto', mts: 'do Metro Sul do Tejo', mm: 'do Metrobus' }, noticeWord: n => n === 1 ? 'aviso' : 'avisos', noNotices: 'Sem avisos nas linhas perto do metro.', carrisSite: 'Avisos no site da Carris', noticesHead: 'Avisos', onSite: 'no site oficial', idleDocks: n => `${plural(n, 'estação', 'estações')} fora de serviço`, allDocks: 'Todas as estações estão em serviço.', until: d => `até ${d}`, fromDay: d => `a partir de ${d}`, effects: { detour: 'Desvio', delays: 'Atrasos', fewer: 'Menos autocarros', none: 'Sem serviço', changed: 'Serviço alterado', more: 'Alteração de horário', stop: 'Paragem mudada' }, nearHead: 'Mais perto do centro do mapa', running: { carris: () => 'a circular', cm: () => 'a circular', gira: n => n === 1 ? 'bicicleta livre' : 'bicicletas livres' }, stationWord: n => n === 1 ? 'estação' : 'estações', idleWord: n => n === 1 ? 'estação fora de serviço' : 'estações fora de serviço', what: { carris: 'Autocarros e elétricos da cidade', cm: 'Autocarros à volta de Lisboa', cp: 'Comboios, pelo horário', mdp: 'Metro, pelo horário', mts: 'Metro de Almada, pelo horário', mm: 'Até à Lousã e a Serpins, pelo horário', fertagus: 'Comboios da ponte, até Setúbal', ttsl: 'Barcos do Tejo', mobi: 'Autocarros de Cascais', gira: 'Bicicletas e ciclovias', stcp: 'Autocarros do Porto', unir: 'Autocarros à volta do Porto', tub: 'Autocarros de Braga', tuba: 'Bicicletas partilhadas', flavia: 'Autocarros do Alto Tâmega', aveirobus: 'Autocarros da cidade', busway: 'Autocarros da região de Aveiro', bora: 'Bicicletas de Viseu Dão Lafões', smtuc: 'Autocarros de Coimbra', siga: 'Autocarros da Madeira e do Porto Santo' }, fleets: { rail: 'Comboios', boat: 'Barcos' }, noWay: 'Não sabemos por que ruas passa esta linha.', noneNow: 'Nada a circular neste momento.', bikesFrom: n => `Estação da ${n}`, none: 'Sem dados neste momento',
+      kinds: { bus: 'Autocarro', tram: 'Elétrico', lift: 'Ascensor', rail: 'Comboio', metro: 'Metro', boat: 'Barco' }, byTable: 'Pelo horário', atEnd: 'Na última estação.', arrived: 'Já chegou à última estação.', noneSoon: 'Nada nas próximas três horas.', tableNote: 'Onde deviam estar segundo o horário. Não mostra atrasos, supressões nem greves.', oldTable: d => `O horário publicado acabou a ${d} e ainda não saiu o novo: estas são as horas do último.`, tableFoot: by => `Calculado pelo horário ${by}. Ninguém publica as posições em direto, por isso os atrasos não aparecem.`, seen: s => `Posição de há ${s < 60 ? Math.round(s / 5) * 5 + ' s' : Math.round(s / 60) + ' min'}`, giraNo: n => `Estação Gira ${n}`, open: (a, b) => `das ${a} às ${b}`, bikes: n => plural(n, 'bicicleta', 'bicicletas'),
       near: 'Autocarros aqui perto', nearGira: 'Gira mais próxima', live: 'Em direto', timetable: 'horário', more: n => `Mais ${n}`, fewer: 'Menos', wait: 'À procura de autocarros…', noBuses: 'Sem autocarros na próxima hora e meia.', noneOf: n => `Sem dados da ${n} neste momento.`, over: 'O horário da Carris que temos já acabou.',
-      others: 'Outros transportes', routes: 'Carreiras', stopsHead: 'Paragens', docksHead: 'Estações Gira', seeking: 'A procurar…', notAll: 'Não foi possível carregar alguns resultados. Tenta de novo daqui a pouco.', noRoute: 'Não há nenhuma carreira com esse número.', noStops: 'Não temos as paragens desta carreira.', heads: 'Para onde vai', onRoute: () => 'a circular agora', stopCount: n => plural(n, 'paragem', 'paragens'),
-      called: { gira: ['Gira', 'bicicletas', 'bikes'], carris: ['Carris', 'autocarros', 'elétricos', 'ascensores', 'elevadores'], cm: ['Carris Metropolitana', 'autocarros'] }, // what each answers to in the search
-      parts: { bus: 'Autocarros', tram: 'Elétricos e ascensores', numbers: 'Números das linhas', stops: 'Paragens', docks: 'Estações', idle: 'Estações fora de serviço', lanes: 'Ciclovias', quiet: 'Ruas partilhadas com carros' },
+      others: 'Outros transportes', routes: 'Linhas', stopsHead: 'Paragens', docksHead: 'Estações de bicicletas', seeking: 'A procurar…', notAll: 'Não foi possível carregar alguns resultados. Tenta de novo daqui a pouco.', noRoute: 'Não há nenhuma linha com esse número.', noStops: 'Não temos as paragens desta linha.', heads: 'Para onde vai', onRoute: () => 'a circular agora', stopCount: n => plural(n, 'paragem', 'paragens'),
+      called: { bus: ['autocarros'], rail: ['comboios'], boat: ['barcos'], bikes: ['bicicletas', 'bikes'], carris: ['elétricos', 'ascensores', 'elevadores'], cp: ['Alfa Pendular', 'Intercidades', 'Regional', 'InterRegional', 'Urbanos'], mdp: ['metro'], mts: ['metro', 'MST', 'MTS'], mm: ['metro', 'Metro Mondego', 'autocarros'] }, // what each answers to in the search
+      parts: { bus: 'Autocarros', tram: 'Elétricos e ascensores', numbers: 'Números das linhas', lines: 'Linhas no mapa', stops: 'Paragens', docks: 'Estações', idle: 'Estações fora de serviço', lanes: 'Ciclovias', quiet: 'Ruas partilhadas com carros' },
       nextStop: (s, m) => `Próxima: ${s} · ${m}`, nextStops: 'Próximas paragens', estimate: 'estimativa', moreStops: (n, m, h) => `Mais ${plural(n + m, 'paragem', 'paragens')} até ${h}`, beyond: n => `E mais ${plural(n, 'paragem', 'paragens')} fora deste mapa.`,
-      lostHead: 'Já não está no mapa', lost: 'Deixou de dizer onde está.', offWay: 'Fora do percurso habitual.', loading: 'A ver o percurso…', foot: n => `Posição em direto da ${n}, mostrada com alguns segundos de atraso. Os minutos são uma estimativa nossa, à velocidade do horário.`,
-      docks: 'Docas', hours: 'Horário', isOpen: 'Aberta agora', isShut: 'Fechada agora', nearMetro: 'Metro mais próximo', noBikes: 'Não sabemos quantas bicicletas há neste momento.', counting: 'A contar as bicicletas…', giraOff: 'Liga a Gira em Mapa e definições para veres quantas bicicletas há.', outOfUse: 'Fora de serviço',
+      lostHead: 'Já não está no mapa', lost: 'Deixou de dizer onde está.', offWay: 'Fora do percurso habitual.', loading: 'A ver o percurso…', foot: (n, mins) => `Posição em direto ${n}, mostrada com alguns segundos de atraso.${mins ? ' Os minutos são uma estimativa nossa, à velocidade do horário.' : ''}`,
+      docks: 'Docas', hours: 'Horário', isOpen: 'Aberta agora', isShut: 'Fechada agora', nearMetro: 'Metro mais próximo', noBikes: 'Não sabemos quantas bicicletas há neste momento.', counting: 'A contar as bicicletas…', giraOff: 'Liga as bicicletas em Mapa e definições para veres quantas há.', outOfUse: 'Fora de serviço',
       reported: s => `Em direto · ${s < 60 ? 'agora mesmo' : 'há ' + Math.round(s / 60) + ' min'}`, bikeWord: n => n === 1 ? 'bicicleta' : 'bicicletas', dockWord: n => n === 1 ? 'doca livre' : 'docas livres', split: (e, c) => `${plural(e, 'elétrica', 'elétricas')}, ${plural(c, 'clássica', 'clássicas')}`, electric: 'Elétricas', classic: 'Clássicas', bikesKey: 'Bicicletas', freeKey: 'Livres', idleKey: n => `${n} ${n === 1 ? 'indisponível' : 'indisponíveis'}`,
-      credits: (d, live) => `Autocarros e elétricos: Carris e Transportes Metropolitanos de Lisboa (Carris Metropolitana), posições em direto e horários. Estações Gira: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, resumidas, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt" target="_blank" rel="noopener">CC BY-SA 4.0</a>. ${live ? 'Bicicletas e docas livres: o próprio serviço da Gira, cerca de uma vez por minuto; não são dados abertos. ' : ''}Ciclovias na cidade e número de docas de cada estação: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>.`
+      credits: (d, live) => `Autocarros e elétricos: Carris e Transportes Metropolitanos de Lisboa (Carris Metropolitana), posições em direto e horários. Estações Gira: <a href="https://dados.emel.pt" target="_blank" rel="noopener">EMEL</a>${d ? `, ${d}` : ''}, resumidas, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt" target="_blank" rel="noopener">CC BY-SA 4.0</a>. ${live ? 'Bicicletas e docas livres: o próprio serviço da Gira, cerca de uma vez por minuto; não são dados abertos. ' : ''}Ciclovias na cidade e número de docas de cada estação: <a href="https://geodados-cml.hub.arcgis.com" target="_blank" rel="noopener">Câmara Municipal de Lisboa</a>. ${CREDITS('Posições em direto e horários da Fertagus, Transtejo Soflusa, MobiCascais, Unir, Flaviamobil e SIGA', 'STCP', 'SMTUC', 'Bora', 'TubaBike', 'e', 'Tudo resumido e adaptado por nós', 'Horários', 'com os carris do')}`
     },
     hype: {
       open: 'Dar Hype ao projeto', title: 'Gostas deste mapa?', close: 'Fechar', many: 'Hype', first: 'Dá o primeiro!', give: 'Dar Hype', thanks: 'Obrigado!',
@@ -136,12 +141,13 @@ const TXT = {
       full: 'Já houve muito Hype desta ligação hoje. Tenta outra vez amanhã.', failed: 'O teu Hype não foi contado. Tenta outra vez daqui a pouco.'
     },
     news: {
-      title: 'Novidades', version: 'Versão 2', row: 'Novidades', close: 'Fechar', done: 'Ir para o mapa',
-      lead: 'A versão 2 traz uma nova interface e acrescenta autocarros, elétricos e bicicletas ao mapa do metro. Seguem-se as principais alterações.',
+      title: 'Novidades', version: 'Versão 2.1', row: 'Novidades', close: 'Fechar', done: 'Ir para o mapa',
+      lead: 'A versão 2.1 leva o mapa a outras cidades de Portugal e acrescenta os comboios da CP. Mais abaixo está tudo o que a versão 2 trouxe.',
       thanks: 'Agradecimento especial', role: 'Contribuidor desta versão', site: 'Site pessoal',
       all: ['Obrigado à comunidade', 'Um agradecimento especial a todos pelo feedback e pelo acolhimento dado a este projeto.'],
       says: [CONFIG.gira ? ['Gira 407: já há bicicletas', '3 bicicletas e 11 docas livres.'] : ['Linha Amarela: perturbações', 'Existem perturbações na circulação.'], ['Autocarro 1706 · Colégio Militar/Luz', 'Para Casal Mira: 4 min, 19 min, 34 min.']],
       parts: [
+        ['Mais Portugal', 'O Porto, Braga, Barcelos, Chaves, Aveiro, Viseu, Coimbra e a Madeira estão no mapa, e Lisboa ganhou a Fertagus, o Metro Sul do Tejo, os barcos e a MobiCascais.', 'A cidade muda-se na página inicial, e só é carregada a que está no mapa. Os comboios da CP, em todo o país, o Metro do Porto, o Metro Sul do Tejo e o Metrobus de Coimbra seguem o horário, porque ninguém publica onde estão: os atrasos não aparecem. A pesquisa encontra linhas, paragens e estações da cidade que está no mapa, e cada linha tem uma página própria.', 'Escolher uma cidade'],
         ['Nova interface', 'A interface foi redesenhada e está mais clara e fluida.', `No telemóvel, o painel acompanha o dedo e toda a experiência foi melhorada. Os cartões das estações, das linhas e dos comboios foram refeitos, o modo escuro está disponível em toda a aplicação e as transições entre páginas, ambientes e temas são mais suaves. Foram acrescentados atalhos de teclado, e a página inicial indica quantos comboios, autocarros${CONFIG.gira ? ', bicicletas' : ''} e estações existem no momento.`, ''],
         ['Autocarros e elétricos', 'Os veículos da Carris e da Carris Metropolitana aparecem no mapa, em direto e em 3D.', 'É possível seguir qualquer um deles, com a linha e as próximas paragens. Cada estação de metro apresenta os autocarros que param nas proximidades, e são indicados os desvios e as paragens alteradas da Carris Metropolitana.', 'Seguir um autocarro'],
         ['Gira', 'De perto, as estações são apresentadas em 3D, com as docas.', `Ao abrir uma estação, o mapa aproxima-se até se ver cada doca. As ciclovias da cidade também estão no mapa.${CONFIG.gira ? ' As estações fora de serviço estão assinaladas e podem ser ocultadas.' : ''}`, 'Ver uma estação'],
@@ -151,8 +157,8 @@ const TXT = {
         ['No telemóvel', 'Uma experiência que parece mais viva e nativa.', `As transições, os botões, os gestos e tudo o resto parecem mais suaves e responsivos. A pesquisa abre com todas as linhas e estações listadas. A aplicação web (PWA) pode ser instalada no telemóvel${CONFIG.push ? ', permitindo receber notificações' : ''}, no iPhone a visualização é de ponta a ponta do ecrã, e muito mais!`, '']
       ]
     },
-    about: 'Sobre', tag: 'Os transportes de Lisboa, em direto.', lead: 'Metro, autocarros, elétricos e bicicletas, no sítio onde estão agora. Toca num e segue viagem com ele.',
-    howHead: 'Como funciona', howText: 'O Metro publica quando os próximos comboios chegam a cada cais, e o mapa calcula onde vai cada um. Entre estações é uma estimativa. Sem dados em direto, segue o horário.',
+    about: 'Sobre', tag: 'Os transportes, em direto.', lead: 'Metro, comboios, autocarros, elétricos e bicicletas de Lisboa, do Porto e de outras cidades. Toca num e segue viagem com ele.',
+    howHead: 'Como funciona', howText: 'O Metro publica quando os próximos comboios chegam a cada cais, e o mapa calcula onde vai cada um. Entre estações é uma estimativa. Sem dados em direto, segue o horário. A CP, o Metro do Porto, o Metro Sul do Tejo e o Metrobus de Coimbra não dizem onde vão os seus, por isso esses seguem sempre o horário.',
     expired: 'O horário que usamos já acabou. Sem dados em direto, os comboios podem estar no sítio errado.',
     privacyHead: 'Privacidade', privacyText: `A tua localização nunca sai do teu dispositivo. Sem cookies nem contas. ${CONFIG.push ? 'Se ligares as notificações, o nosso servidor guarda as linhas e os trajetos que escolheste e o endereço do teu navegador para as receber, até as desligares. ' : ''}A Cloudflare conta as visitas.`,
     dataHead: 'Dados', dataText: (osm, ofm, omt, dem) => `Metropolitano de Lisboa (chegadas em direto, CC BY 4.0, e horário), © contribuidores do ${osm}, ${ofm}, © ${omt}. Altitudes: ${dem}. Sem qualquer ligação ao Metropolitano de Lisboa.`,
@@ -607,7 +613,8 @@ const map = new maplibregl.Map({
   container: 'map', antialias: devicePixelRatio < 2,
   center: [lon0, lat0], zoom: zoom0, pitch: pitch0, bearing: bearing0, maxPitch: 75,
   // phones: room south for the camera to centre a line above the sheet
-  maxBounds: [[-10, 38.2], [-8.3, 39.3]], minZoom: 9, keyboard: false,
+  maxBounds: [[-17.95, 31.9], [-5.9, 42.6]], minZoom: 5, // from Madeira to Chaves
+   keyboard: false,
   hash: 'c', attributionControl: false // the credits are in About, behind our own link
 });
 map.setStyle('style.json', { transformStyle: (_, next) => {
@@ -699,7 +706,6 @@ function start() {
   const reveal = () => { if (map.isSourceLoaded('tracks')) { map.off('render', reveal); mapEl.classList.add('drawn'); } };
   map.on('render', reveal);
   applyLine();
-  limitZoom();
   requestAnimationFrame(frame);
 }
 
@@ -1022,6 +1028,7 @@ const ICON = {
   flame: svg('<path d="M12.5 2.500c.6 3.700 5.500 6 5.500 11.500a6 6 0 0 1-12 0c0-2.300 1-4 2.300-5.300.4 1.500 1.200 2.300 2.200 2.600-.5-3.400.2-6.600 2-8.800z" fill="currentColor"/>'),
   back: svg('<path d="m15 5-7 7 7 7"/>'),
   fit: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
+  pin: svg('<path d="M12 21c4.500-5 6.500-8.200 6.500-11a6.500 6.500 0 0 0-13 0c0 2.800 2 6 6.500 11z"/><circle cx="12" cy="10" r="2.300"/>'),
   way: svg('<path d="M6 20v-7a4 4 0 0 1 4-4h9M14.5 4.5 19 9l-4.5 4.5"/>'),
   x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   globe: svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17c-5-5-5-12 0-17"/>'),
@@ -1098,7 +1105,7 @@ function patch(a, b) {
 function patchHtml(el, h) { const t = document.createElement('template'); t.innerHTML = h; patch(el, t.content); }
 
 // where the sheet stops when a view opens
-const REST = { home: 'peek', station: 'mid', dock: 'mid', net: 'mid', route: 'mid', line: 'mid', train: 'peek', search: 'full', about: 'full', settings: 'full', alerts: 'full', lines: 'full', keys: 'full', push: 'full' };
+const REST = { home: 'peek', station: 'mid', dock: 'mid', net: 'mid', route: 'mid', line: 'mid', train: 'peek', search: 'full', about: 'full', settings: 'full', alerts: 'full', lines: 'full', cities: 'full', keys: 'full', push: 'full' };
 let lastHtml = '', drag = null;
 // a view leaves as the next one arrives: deeper ones come in from the right, and Back brings them in from the left.
 // Takes the old view out of the panel; what it returns runs once the new one is in place.
@@ -1151,7 +1158,7 @@ function leave() {
   };
 }
 function render() {
-  if ((S.view === 'net' && !around.has(S.net)) || (S.view === 'route' && !around.has(S.route.split(':')[0]))) S.view = 'home'; // it has been switched off
+  if ((S.view === 'net' && !around.has(S.net)) || (S.view === 'route' && !around.has(S.route.split(':')[0]))) S.view = 'home'; // it has been switched off, or left behind
   const v = S.q || (seek && narrow()) ? 'search' : S.view; // phones list everything until something is typed
   // a train is kept while its view is open, or while it is followed from somewhere else
   if (S.train && !S.follow && (over(S.view) ? S.under : S.view) !== 'train') S.train = null;
@@ -1164,14 +1171,15 @@ function render() {
   if (fresh) {
     body.dataset.vk = key;
   }
-  panel.classList.toggle('nometro', off.has('metro'));
+  panel.classList.toggle('nometro', !metroUp());
+  bar.classList.toggle('away', around.town() !== 'lisboa'); // the notices are of Lisbon
   panel.classList.toggle('ishome', S.view === 'home'); // also while searching from there
   panel.classList.toggle('sopen', searching());
-  const total = [...(off.has('metro') ? [] : [['trains', live.length]]), ...around.counts()].map(([k, n]) => `<span><b>${n.toLocaleString(tr.around.locale)}</b> ${tr.counts[k][n === 1 ? 0 : 1]}</span>`).join(', '), el = document.getElementById('total');
+  const total = [...(!metroUp() ? [] : [['trains', live.length]]), ...around.counts()].map(([k, n]) => `<span><b>${n.toLocaleString(tr.around.locale)}</b> ${tr.counts[k][n === 1 ? 0 : 1]}</span>`).join(', '), el = document.getElementById('total');
   if (el.innerHTML !== total) el.innerHTML = total;
   if (v === 'line') renderLine(fresh);
   else if (!drag || fresh) { // a redraw would undo the slider's drag styles
-    const h = { search: viewSearch, station: viewStation, train: viewTrain, about: viewAbout, settings: viewSettings, alerts: viewAlerts, keys: viewKeys, push: viewPush, lines: viewLines, home: viewHome, dock: () => around.viewDock(S.dock, { back: backBtn(), way: ICON.way, bell: id => !CONFIG.push || !CONFIG.gira ? '' : `<button class="btn sq bell" data-bell="${esc(id)}" aria-pressed="${Notify.on && Notify.gira.stations.includes(id)}" aria-label="${tr.bell}" title="${tr.bell}">${ICON.ring}</button>` }), net: () => around.viewNet(S.net, backBtn()), route: () => around.viewRoute(S.route, { back: backBtn(), whole: `<button class="ibtn" data-ar-fit aria-label="${tr.showWhole}">${ICON.fit}</button>` }) }[v]();
+    const h = { search: viewSearch, station: viewStation, train: viewTrain, about: viewAbout, settings: viewSettings, alerts: viewAlerts, keys: viewKeys, push: viewPush, lines: viewLines, cities: viewCities, home: viewHome, dock: () => around.viewDock(S.dock, { back: backBtn(), way: ICON.way, bell: id => !CONFIG.push || !CONFIG.gira ? '' : `<button class="btn sq bell" data-bell="${esc(id)}" aria-pressed="${Notify.on && Notify.gira.stations.includes(id)}" aria-label="${tr.bell}" title="${tr.bell}">${ICON.ring}</button>` }), net: () => around.viewNet(S.net, backBtn()), route: () => around.viewRoute(S.route, { back: backBtn(), whole: `<button class="ibtn" data-ar-fit aria-label="${tr.showWhole}">${ICON.fit}</button>` }) }[v]();
     if (fresh) body.innerHTML = lastHtml = h;
     else if (h !== lastHtml) {
       const sl = body.querySelector('.slider'), left = sl?.scrollLeft, from = sl?.dataset.from;
@@ -1192,25 +1200,37 @@ setInterval(() => { refresh(); render(); }, 1000);
 
 // says so when a line follows the timetable while others are live
 const ttNote = l => isLive && !on[l] ? ' · ' + tr.ttTag : '';
+// the metro is on, and the map is in Lisbon
+const metroUp = () => !off.has('metro') && around.town() === 'lisboa';
+const cityRow = ([id, name, nets], peek) => `<button class="row city" data-city="${id}"${peek === true ? ' data-peek' : ''}${id === around.town() ? ' aria-current="true"' : ''}><span class="grow">${tr.cityName[id] || name}<small>${[...(id === 'lisboa' ? ['Metro'] : []), ...nets.map(k => OPS[k])].join(' · ')}</small></span>${chev}</button>`;
+const viewCities = () => `<div class="cities"><div class="vh" data-grip>${backBtn()}<h2 class="grow">${tr.cities}</h2></div><p class="note">${tr.citiesNote}</p>${around.places().map(cityRow).join('')}</div>`;
+// the camera to the middle of a city, as it looks when the map opens
+function goCity(id) {
+  const { at } = around.placeIs(id); moved = true; toast.hidden = true; clearQ();
+  goHome(); map.flyTo(mo({ center: at, zoom: 14.2, pitch: 50, bearing: 0, padding: pad4(), speed: 1.8, maxDuration: 6000, essential: true }));
+}
 function viewHome() {
+  const town = around.town(); if (!town) return `<div class="home">${around.tiles()}<h3>${tr.cities}</h3>${around.places().map((p, i) => cityRow(p, i === 3)).join('')}<div class="more"><button data-news>${tr.news.row}</button><button data-go="about">${tr.about}</button></div></div>`;
+  const metro = metroUp(), lisbon = town === 'lisboa', change = `<button class="row" data-go="cities"${lisbon ? '' : ' data-peek'}>${ICON.pin}<span class="grow">${tr.cityName[town] || around.placeIs(town).name}</span><span class="muted">${tr.changeCity}</span>${chev}</button>`;
   const n = live.length;
   const { day, sec } = now();
   let first = '';
-  if (!n && !strike(day) && !strikeNow()?.on && !(isLive && activeTrains().length)) {
+  if (!n && !strikeService() && !(isLive && activeTrains().length)) {
     const next = M.trips[dayType(day)].find(([, t0]) => t0 > sec);
     first = next ? tr.firstTrains(hhmm(next[1])) : tr.resumes;
   }
-  const notes = [first].filter(Boolean).map(x => `<p class="note">${esc(x)}</p>`).join('');
+  const notes = [lisbon && first].filter(Boolean).map(x => `<p class="note">${esc(x)}</p>`).join('');
   const saved = savedIds.map(id => `<button class="row" data-station="${esc(id)}"><span class="grow">${esc(ST[id].name)}</span><span class="chip">${ST[id].lines.map(badge).join('')}</span>${chev}</button>`).join('');
   const al = alerts(), on = [...new Set(al.flatMap(n => n.lines))], known = notices(), shut = known?.length && known.every(n => n.kind === 'closed');
   // the closed sheet on phones shows the notices and ends on the lines
   return `<div class="home">${notes}
-    ${off.has('metro') ? '' : `<button class="row" data-go="alerts">${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al[0]?.kind === 'strike' ? tr.strikeDay + (al.length > 1 ? ` +${al.length - 1}` : '') : al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
+    ${!metro ? '' : `<button class="row" data-go="alerts">${al.length ? alertDot(al[0]) : known && !shut ? '<span class="dot"></span>' : '<span class="dot off"></span>'}<span class="grow${al.length ? '' : ' muted'}">${al[0]?.kind === 'strike' ? tr.strikeDay + (al.length > 1 ? ` +${al.length - 1}` : '') : al.length ? tr.nAlerts(al.length) : shut ? tr.closed : known ? tr.good : tr.noStatus}</span><span class="chip">${on.map(badge).join('')}</span>${chev}</button>
     <div class="row pick"${around.any() ? '' : ' data-peek'}><button class="grow" data-go="lines">${METRO_LOGO}${tr.lines}</button>${LINE_IDS.map(l => `<button data-line="${l}" aria-label="${esc(tr.showLine(M.lines[l].name))}">${badge(l)}${alertOf(l) ? alertDot(alertOf(l)) : ''}</button>`).join('')}<button class="go" data-go="lines" tabindex="-1" aria-hidden="true">${chev}</button></div>`}
     ${around.tiles()}
-    ${off.has('metro') && !around.any() ? `<button class="row" data-ways data-peek><span class="grow">${tr.pickWays}</span>${chev}</button>` : ''}
-    ${saved ? `<h3>${ICON.star}${tr.saved}</h3>${saved}` : ''}
-    ${CONFIG.push && Notify.trips.length ? `<h3>${ICON.way}${tr.trips}</h3>${Notify.trips.map(t => { const n = nextOn(t); return `<button class="row" data-station="${esc(t.from)}"><span class="grow">${esc(tripName(t))}</span>${n ? `<span class="muted">${minsTxt(n.wait)}</span>` : ''}${chev}</button>`; }).join('')}` : ''}
+    ${!metro && !around.any() ? `<button class="row" data-ways data-peek><span class="grow">${tr.pickWays}</span>${chev}</button>` : ''}
+    ${change}
+    ${lisbon && saved ? `<h3>${ICON.star}${tr.saved}</h3>${saved}` : ''}
+    ${lisbon && CONFIG.push && Notify.trips.length ? `<h3>${ICON.way}${tr.trips}</h3>${Notify.trips.map(t => { const n = nextOn(t); return `<button class="row" data-station="${esc(t.from)}"><span class="grow">${esc(tripName(t))}</span>${n ? `<span class="muted">${minsTxt(n.wait)}</span>` : ''}${chev}</button>`; }).join('')}` : ''}
     <div class="more"><button data-news>${tr.news.row}</button><button data-go="about">${tr.about}</button><button class="keyb" data-go="keys">${tr.keysHead}</button></div></div>`;
 }
 function viewLines() {
@@ -1255,9 +1275,11 @@ function viewSearch() {
   const k = norm(S.q);
   const lines = LINE_IDS.filter(l => ENGLISH[l].startsWith(k) || [TXT.pt, TXT.en].some(t => norm(t.line(M.lines[l].name)).includes(k)));
   const sts = M.stations.filter(s => norm(s.name).includes(k) || ENGLISH[s.id]?.startsWith(k)).sort((a, b) => k ? norm(a.name).indexOf(k) - norm(b.name).indexOf(k) : savedIds.includes(b.id) - savedIds.includes(a.id) || a.name.localeCompare(b.name, 'pt'));
-  const rest = around.search(S.q); // buses, trams and bikes
-  if (!lines.length && !sts.length) return rest || `<p class="note">${tr.noMatch}</p>`;
+  const cities = around.places().filter(c => k && norm(c[1] + ' ' + (tr.cityName[c[0]] || '')).includes(k));
+  const rest = around.search(S.q); // buses, trains, boats and bikes, where the map is
+  if (!lines.length && !sts.length && !cities.length) return rest || `<p class="note">${tr.noMatch}</p>`;
   return '<div class="results">' +
+    cities.map(c => `<button data-city="${c[0]}">${ICON.pin}<span class="grow">${tr.cityName[c[0]] || c[1]}</span></button>`).join('') +
     lines.map(l => `<button data-line="${l}">${badge(l)}<span>${esc(tr.line(M.lines[l].name))}</span></button>`).join('') +
     sts.map(s => `<button data-station="${esc(s.id)}"><span class="grow">${esc(s.name)}</span><span class="chip">${s.lines.map(badge).join('')}</span></button>`).join('') +
     '</div>' + rest;
@@ -1484,10 +1506,10 @@ function viewWays() {
   const all = !off.has('metro'), sw = (k, cls, label, dis = '') => `<button class="sw ${cls}" role="switch" data-show="${k}" aria-checked="${!off.has(k) && !dis}"${dis}>${label}<i></i></button>`;
   const some = [...off].some(k => !CITY.includes(k) && k !== 'metro') || around.partial();
   return `<div class="shows"><h3>${tr.onMap}</h3><button class="all" data-show=""${some ? '' : ' disabled'}>${tr.showAll}</button></div>
-    ${sw('metro', 'mode', `<span class="ar-key metro" aria-hidden="true"></span><span class="grow">Metro<small>${tr.metroWhat}</small></span>`)}
+    ${around.town() !== 'lisboa' ? '' : `${sw('metro', 'mode', `<span class="ar-key metro" aria-hidden="true"></span><span class="grow">Metro<small>${tr.metroWhat}</small></span>`)}
     ${all ? `${SHOWS.map(k => sw(k, 'sub part', `<span class="grow">${tr.shows[k]}</span>`, (k === 'colours' && off.has('tracks')) || (k === 'names' && off.has('stations')) ? ' disabled' : '')).join('')}
-    <div class="picks" role="group" aria-label="${tr.lines}">${LINE_IDS.map(l => `<button data-show="${l}" aria-pressed="${!off.has(l)}" aria-label="${esc(tr.line(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div>` : ''}
-    ${around.switches()}`;
+    <div class="picks" role="group" aria-label="${tr.lines}">${LINE_IDS.map(l => `<button data-show="${l}" aria-pressed="${!off.has(l)}" aria-label="${esc(tr.line(M.lines[l].name))}">${badge(l)}<span>${esc(M.lines[l].name)}</span></button>`).join('')}</div>` : ''}`}
+    ${around.switches()}${around.town() ? '' : `<p class="note">${tr.citiesNote}</p>`}`;
 }
 
 // ---------- notifications and favourite trips (notify.js) ----------
@@ -1712,7 +1734,7 @@ function layout(stop, more = 0) {
   // over the bar an iPhone draws at the bottom of an installed page: swipes from there are the phone's, so there has to be enough above it
   const under = foot - parseFloat(getComputedStyle(body).getPropertyValue('--fade')), least = under > 0 ? Math.min(peek, under + 72) : 0;
   // these are short: nothing useful to stop at half way
-  sheet.measure({ low: Math.max(low, least), peek, full, mid: ['home', 'settings', 'alerts', 'lines', 'about', 'keys'].includes(v) ? full : Math.max(peek, Math.min(full, innerHeight * 0.5)) }, stop);
+  sheet.measure({ low: Math.max(low, least), peek, full, mid: ['home', 'settings', 'alerts', 'lines', 'cities', 'about', 'keys'].includes(v) ? full : Math.max(peek, Math.min(full, innerHeight * 0.5)) }, stop);
 }
 // keyboard focus moving below the fold opens the sheet
 body.addEventListener('focusin', e => { if (narrow() && sheet.stop !== 'full' && e.target.matches(':focus-visible') && e.target.getBoundingClientRect().bottom > innerHeight) sheet.to('full'); });
@@ -1746,7 +1768,7 @@ function syncHash() {
 let leaving = ''; // the address to keep while our own back arrow drops entries
 const depth = () => level(S.view) + (searching() ? 1 : 0);
 // S.list: the line was opened from the list of lines, which is then one more step
-const level = v => v === 'home' ? 0 : v === 'lines' || v === 'net' || v === 'route' ? 1 : (S.inNet && (v === 'train' || v === 'dock')) || (S.inRoute && v === 'train') ? 2 : v === 'line' ? 1 + S.list : over(v) ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 + S.list : 1) : S.prev ? (S.ret ? 3 + S.list : 2) : S.pl ? 2 + S.list : 1;
+const level = v => v === 'home' ? 0 : v === 'lines' || v === 'net' || v === 'cities' || v === 'route' ? 1 : (S.inNet && (v === 'train' || v === 'dock')) || (S.inRoute && v === 'train') ? 2 : v === 'line' ? 1 + S.list : over(v) ? 1 + level(S.under) : v === 'station' ? (S.ret ? 2 + S.list : 1) : S.prev ? (S.ret ? 3 + S.list : 2) : S.pl ? 2 + S.list : 1;
 addEventListener('popstate', () => {
   if (!history.state) { // a link pasted into this tab
     history.replaceState({ d: 0 }, '');
@@ -1768,8 +1790,8 @@ function restore() {
   const [kind, ...rest] = (new URLSearchParams(location.hash.slice(1)).get('s') || '').split(':'), id = rest.join(':');
   if (kind === 'line' && LINE_IDS.includes(id)) pickLine(id);
   else if (kind === 'station' && ST.hasOwnProperty(id)) openStation(id, true);
-  else if (kind === 'dock' && /^\d{1,4}$/.test(id)) { render(); around.goDock(id); }
-  else if (kind === 'route' && /^[a-z]+:[\w-]{1,12}$/.test(id) && around.wakeFor(id)) openRoute(id);
+  else if (kind === 'dock' && /^[tb]?\d{1,4}$/.test(id)) { render(); around.goDock(id); }
+  else if (kind === 'route' && /^[a-z]+:[^<>"]{1,30}$/.test(id) && around.wakeFor(id)) openRoute(id);
   else {
     if (kind === 'alerts') openOver('alerts');
     render();
@@ -1913,13 +1935,6 @@ function applyLine() {
 // room left round a fit: beside the panel on wide screens
 const fitPad = (top = 30, bottom = 30) => narrow() ? { top, bottom, left: 30, right: 30 } : { top: 60, bottom: 100, left: 338, right: 60 };
 // zoom out well past where the whole network fits this screen: from there the trains are lights
-const NET = M.stations.reduce((b, s) => b.extend([s.lon, s.lat]), new maplibregl.LngLatBounds());
-function limitZoom() {
-  const pad = fitPad(), own = map.getPadding(); // cameraForBounds adds the map's own padding on top
-  for (const k in pad) pad[k] -= own[k];
-  const cam = map.cameraForBounds(NET, { padding: pad });
-  if (cam) map.setMinZoom(Math.max(8.5, cam.zoom - 1.7));
-}
 // a first visit starts above Baixa-Chiado, then glides down to the nearest train
 function glideIn() {
   const c = [ST.BC.lon, ST.BC.lat], d = t => distM(c, trainPose(t).center);
@@ -1931,7 +1946,6 @@ if (!hasCam && !last) {
   map.setPadding(pad4());
   Promise.all([map.once('style.load'), Promise.race([first, new Promise(r => setTimeout(r, 2500))])]).then(glideIn);
 }
-map.on('resize', limitZoom);
 function fitLine(l, from, to) { // or only the stretch between two stations
   fitTo(from ? LO[l].slice(rank(l, from), rank(l, to) + 1).map(([id]) => [ST[id].lon, ST[id].lat]) : M.lines[l].pts, 45);
 }
@@ -1970,6 +1984,8 @@ body.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.line) { pickLine(b.dataset.line, false, S.view === 'lines' ? 1 : 0); if (b.dataset.from) fitLine(b.dataset.line, b.dataset.from, b.dataset.to); }
   else if (b.dataset.go === 'lines') goLines();
+  else if (b.dataset.go === 'cities') { goHome(true); S.view = 'cities'; render(); }
+  else if (b.dataset.city) goCity(b.dataset.city);
   else if (b.dataset.net) openNet(b.dataset.net);
   else if ('news' in b.dataset) news.open();
   else if ('ways' in b.dataset) { setTab = 'ways'; openOver('settings'); }
@@ -2142,6 +2158,7 @@ nearBtn.addEventListener('click', () => {
     const u = [pos.coords.longitude, pos.coords.latitude];
     S.userPos = u;
     S.near = nearestTo(u).id;
+    if (distM(u, [ST[S.near].lon, ST[S.near].lat]) > 40000) return goHere({ at: u, acc: pos.coords.accuracy }); // far from Lisbon there is no station to open
     openStation(S.near, true);
   }, fail, { enableHighAccuracy: true, timeout: 10000 });
 });
@@ -2237,7 +2254,7 @@ tourEl.addEventListener('click', e => {
   else if (b.classList.contains('full')) document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
   else { toggleMusic(); keep('sound', Music.on ? 'on' : 'off'); }
 });
-// Carris, Carris Metropolitana and Gira (around.js)
+// everything but the metro (around.js)
 const around = Around.create({ giraLive: CONFIG.gira,
   map, el: mapEl, body, panel, render, esc, now, ymd, hhmm, narrow, t: () => tr.around, icons: { chev, out: ICON.out }, metres: distM,
   mins: s => wait(minsTxt(s)), minutes: minsTxt, calm: () => RM.matches, texts: () => tr, stations: M.stations, badge, lit, ground, lift: spans.lift, rails: { lines: LINE_IDS.map(l => G[l].xs), half: bedHalf },
@@ -2258,7 +2275,7 @@ const ways = () => { setTab = 'ways'; openOver('settings'); };
 const news = News.create({
   t: () => tr.news, lang: () => lang, esc, icons: ICON, calm: () => RM.matches, dark: () => theme() === 'dark', has: k => k !== 'push' || CONFIG.push,
   act: {
-    bus: () => around.show('bus') || ways(), gira: () => around.show('gira') || ways(), map: () => tour.start(), push: () => openOver('push'),
+    cities() { goHome(true); S.view = 'cities'; render(); }, bus: () => around.show('bus') || ways(), gira: () => around.show('gira') || ways(), map: () => tour.start(), push: () => openOver('push'),
     metro() {
       if (off.has('metro')) return ways();
       const c = map.getCenter(), d = t => distM([c.lng, c.lat], trainPose(t).center), t = live.filter(t => !t.gone && lineOn(t.p.line)).reduce((a, b) => a && d(a) <= d(b) ? a : b, null);

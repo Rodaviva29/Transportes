@@ -1,13 +1,30 @@
-// Buses and trams up close, for around.js: one mesh of each, drawn instanced as a MapLibre custom layer, with the number of the line on a
+// Buses, trams, trains and boats up close, for around.js: one mesh of each, drawn instanced as a MapLibre custom layer, with the number of the line on a
 // small plate above. The stations of Gira are drawn here too, with the pieces of docks.js, so that a bus can pass in front of one. Metres in the same frame as the trains (TrainLayer.frame). Nothing here knows where a bus is: around.js says.
 window.BusLayer = (() => {
   const MAX = 260, MANY = 1400, BF = 13, FF = 12, PF = 11, SHEET = 1024, ROW = 40;
-  const SIZE = { bus: [12, 1.275, 3.05], tram: [9, 1.2, 3.35] }; // length, half the width, height
+  const SIZE = { bus: [12, 1.275, 3.05], tram: [9, 1.2, 3.35], rail: [25, 1.45, 4], boat: [44, 5.5, 8] }; // length, half the width, height; rail: one car
+  const GROW = { bus: 1, tram: 1, rail: .6, boat: .42 }, scaleOf = (kind, s) => Math.max(1, s * GROW[kind]); // from afar they are drawn bigger, the long ones less so
 
   // [x right, y forward, z up, normal xyz, material]: 0 body, 1 ends, 2 wheels and what is under, 3 what is on the roof
   function mesh(kind) {
     const [len, w, h] = SIZE[kind], hl = len / 2, v = [], tri = (...p) => p.forEach(q => v.push(...q)), quad = (a, b, c, d) => tri(a, b, c, a, c, d);
-    const side = kind === 'bus' ? [[w - .03, .3, 1, -.1], [w, .5, 1, 0], [w, 1.4, 1, 0], [w - .02, 2.5, 1, .05], [w - .1, 2.86, .85, .5], [w - .3, h - .03, .3, .95], [0, h, 0, 1]]
+    const box = (x, y0, y1, z0, z1, m) => {
+      const f = (n, ...c) => quad(...c.map(p => [...p, ...n, m]));
+      f([1, 0, 0], [x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]); f([-1, 0, 0], [-x, y0, z0], [-x, y1, z0], [-x, y1, z1], [-x, y0, z1]);
+      f([0, 0, 1], [-x, y0, z1], [x, y0, z1], [x, y1, z1], [-x, y1, z1]); f([0, 1, 0], [-x, y1, z0], [x, y1, z0], [x, y1, z1], [-x, y1, z1]); f([0, -1, 0], [-x, y0, z0], [x, y0, z0], [x, y0, z1], [-x, y0, z1]);
+    };
+    if (kind === 'boat') {
+      const plan = [[-22, 4.7], [-20.5, 5.2], [5, 5.5], [12, 4.7], [17, 3], [20, 1.4], [22, 0]], low = .86, deck = 2.6; // half of its outline, from the stern to the bow
+      for (const s of [-1, 1]) for (let i = 1; i < plan.length; i++) {
+        const [y0, x0] = plan[i - 1], [y1, x1] = plan[i], l = Math.hypot(y1 - y0, x0 - x1), n = [s * (y1 - y0) / l, (x0 - x1) / l, -.15], p = (x, y, z, k) => [s * x * k, y, z, ...n, 0];
+        quad(p(x0, y0, 0, low), p(x1, y1, 0, low), p(x1, y1, deck, 1), p(x0, y0, deck, 1)); tri([0, y0, deck, 0, 0, 1, 3], [s * x0, y0, deck, 0, 0, 1, 3], [s * x1, y1, deck, 0, 0, 1, 3]); tri([0, y0, deck, 0, 0, 1, 3], [s * x1, y1, deck, 0, 0, 1, 3], [0, y1, deck, 0, 0, 1, 3]);
+      }
+      const [y, x] = plan[0], e = (a, z) => [a, y, z, 0, -1, 0, 0]; quad(e(-x * low, 0), e(x * low, 0), e(x, deck), e(-x, deck));
+      box(4.7, -18.5, 9, deck, 5.5, 1); box(3.2, .5, 7.5, 5.5, h, 1); box(.12, 1.4, 1.7, h, h + 2.4, 2); box(1.1, 1.3, 1.8, h + 1.5, h + 1.7, 2);
+      return new Float32Array(v);
+    }
+    const side = kind === 'rail' ? [[w - .12, .55, 1, -.1], [w, .95, 1, 0], [w, 2.2, 1, 0], [w - .05, 3.1, 1, .05], [w - .3, 3.62, .75, .65], [w - .8, h - .05, .3, .95], [0, h, 0, 1]]
+      : kind === 'bus' ? [[w - .03, .3, 1, -.1], [w, .5, 1, 0], [w, 1.4, 1, 0], [w - .02, 2.5, 1, .05], [w - .1, 2.86, .85, .5], [w - .3, h - .03, .3, .95], [0, h, 0, 1]]
       : [[w - .12, .42, 1, -.1], [w - .04, .7, 1, 0], [w, 1.35, 1, 0], [w - .06, 2.62, 1, .05], [w + .04, 2.7, .6, .8], [w - .25, 2.98, .4, .9], [w - .62, 3.05, .5, .85], [w - .66, h - .06, .7, .7], [0, h, 0, 1]];
     const ring = [...side, ...side.slice(0, -1).reverse().map(([x, z, nx, nz]) => [-x, z, -nx, nz])], round = kind === 'bus' ? .35 : .7;
     // the corners at the front and the back are rounded: narrower over the last bit
@@ -18,11 +35,6 @@ window.BusLayer = (() => {
       const k = slim(hl), e = (x, z) => [x * k, s * hl, z, 0, s, 0, 1], [x0, z0] = side[i], [x1, z1] = side[i + 1];
       quad(e(-x0, z0), e(x0, z0), e(x1, z1), e(-x1, z1));
     }
-    const box = (x, y0, y1, z0, z1, m) => {
-      const f = (n, ...c) => quad(...c.map(p => [...p, ...n, m]));
-      f([1, 0, 0], [x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]); f([-1, 0, 0], [-x, y0, z0], [-x, y1, z0], [-x, y1, z1], [-x, y0, z1]);
-      f([0, 0, 1], [-x, y0, z1], [x, y0, z1], [x, y1, z1], [-x, y1, z1]); f([0, 1, 0], [-x, y1, z0], [x, y1, z0], [x, y1, z1], [-x, y1, z1]); f([0, -1, 0], [-x, y0, z0], [x, y0, z0], [x, y0, z1], [-x, y0, z1]);
-    };
     const wheel = (y, r, x) => {
       for (const s of [-1, 1]) for (let i = 0; i < 14; i++) {
         const a = i / 7 * Math.PI, b = (i + 1) / 7 * Math.PI, c = (t, k) => [s * x, y + Math.sin(t) * r * k, r + Math.cos(t) * r * k, s, 0, 0, 2], rim = (t, z) => [s * z, y + Math.sin(t) * r, r + Math.cos(t) * r, 0, Math.sin(t), Math.cos(t), 2];
@@ -30,6 +42,7 @@ window.BusLayer = (() => {
       }
     };
     if (kind === 'bus') { wheel(3.35, .5, w + .015); wheel(-3, .5, w + .015); box(.78, -3.6, .2, h - .03, h + .22, 3); box(.6, 2, 3.4, h - .03, h + .1, 3); }
+    else if (kind === 'rail') { for (const y of [-8.5, 8.5]) box(w - .3, y - 1.7, y + 1.7, .1, .6, 2); box(w - .25, -5.5, 5.5, .35, .6, 2); box(.7, -4, 4, h - .03, h + .25, 3); }
     else { wheel(1.6, .38, w - .1); wheel(-1.6, .38, w - .1); box(w - .3, -2.6, 2.6, .2, .5, 2); box(.05, -3.4, .1, h, h + .5, 3); }
     return new Float32Array(v);
   }
@@ -41,12 +54,32 @@ window.BusLayer = (() => {
   void main(){ vL = p; vMat = mat; vC = iCol; vT = iTop; vec2 r = vec2(iDir.y, -iDir.x); vN = vec3(r * n.x + iDir * n.y, n.z);
     gl_Position = uM * vec4(iPos + (iDir * p.y + r * p.x) * uS, p.z * uS + mix(iZ.y, iZ.x, p.y / uL + .5), 1.); }`;
   const BODY_FS = `#version 300 es
-  precision highp float; in vec3 vL; in vec3 vN; in vec4 vC; in vec3 vT; flat in float vMat; out vec4 o; uniform float uN, uTram, uFar;
+  precision highp float; in vec3 vL; in vec3 vN; in vec4 vC; in vec3 vT; flat in float vMat; out vec4 o; uniform float uN, uTram, uKind, uFar;
   float rr(vec2 p, vec2 c, vec2 h, float r){ vec2 d = abs(p - c) - h + r; float s = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; return clamp(.5 - s / max(fwidth(s), 1e-4), 0., 1.); }
   void main(){
     vec3 L = vL, c = vC.rgb, top = vT; float glow = 0., gloss = 0., ax = abs(L.x), ay = abs(L.y), g = 0.;
     vec3 glass = mix(vec3(.08,.10,.13), vec3(.30,.37,.45), smoothstep(1.2, 2.7, L.z) * .55);
-    if (vMat > 2.5) c = uTram > .5 ? vec3(.2) : mix(top, vec3(.5), .25);
+    if (uKind > 2.5) { // a boat: the hull in its colour, and white above
+      if (vMat > 2.5) c = vec3(.66,.69,.71);
+      else if (vMat > 1.5) c = vec3(.5);
+      else if (vMat > .5) {
+        c = top; float high = step(5.5, L.z), side = step(mix(4.66, 3.16, high), ax), u = mix(L.x, L.y, side), y = mod(u + 100., 1.9) - .95;
+        if (abs(vN.z) < .5) g = rr(vec2(y, L.z), vec2(0., mix(4.25, 6.95, high)), vec2(mix(.74, .9, high), mix(.55, .5, high)), .1); else c = top * .93;
+        c = mix(c, vC.rgb, rr(vec2(0., L.z), vec2(0., 5.35), vec2(90., .12), .01) * (1. - g));
+      } else { c = mix(vC.rgb, top, smoothstep(2.18, 2.24, L.z)); c = mix(c, vec3(.1), smoothstep(.42, .36, L.z)); }
+    }
+    else if (uKind > 1.5) { // a car of a train: light, with its colour below and round the doors
+      if (vMat > 2.5) c = vec3(.45); else if (vMat > 1.5) c = vec3(.13);
+      else {
+        c = mix(vC.rgb, top, smoothstep(1.42, 1.46, L.z)); c = mix(c, vec3(.5), smoothstep(3.4, 3.5, L.z));
+        if (vMat > .5) { g = rr(vec2(ax, L.z), vec2(0., 2.55), vec2(1.12, .62), .15); float h = rr(vec2(ax, L.z), vec2(.95, 1.2), vec2(.2, .1), .06); c = mix(c, vec3(1.,.96,.85), h); glow = h; }
+        else {
+          float y = mod(L.y + 100., 1.7) - .85, d = rr(vec2(abs(ay - 6.), L.z), vec2(0., 2.), vec2(.75, 1.2), .06); c = mix(c, vC.rgb * .85, d);
+          g = rr(vec2(y, L.z), vec2(0., 2.42), vec2(.68, .42), .08) * step(ay, 11.8) * (1. - d) + rr(vec2(abs(abs(ay - 6.) - .36), L.z), vec2(0., 2.4), vec2(.24, .55), .05);
+        }
+      }
+    }
+    else if (vMat > 2.5) c = uTram > .5 ? vec3(.2) : mix(top, vec3(.5), .25);
     else if (vMat > 1.5) { float d = uTram > .5 ? 9. : min(length(vec2(L.y - 3.35, L.z - .5)), length(vec2(L.y + 3., L.z - .5))); c = mix(vec3(.62), vec3(.07), smoothstep(.24, .27, d)); }
     else if (uTram > .5) {
       c = mix(vC.rgb, top, smoothstep(1.36, 1.40, L.z)); c = mix(c, vC.rgb * .72, smoothstep(2.68, 2.72, L.z)); // colour below, cream above, and its roof
@@ -103,7 +136,7 @@ window.BusLayer = (() => {
 
   function create({ id, fill }) {
     const { frame: { toXY } } = TrainLayer, O = maplibregl.MercatorCoordinate.fromLngLat([-9.15, 38.745]), UNIT = 1 / O.meterInMercatorCoordinateUnits();
-    const kinds = { bus: { data: new Float32Array(MAX * BF), n: 0 }, tram: { data: new Float32Array(MAX * BF), n: 0 } }, parts = Object.fromEntries(Object.keys(Docks.meshes).map(k => [k, { data: new Float32Array(MANY * BF), n: 0 }])), flats = new Float32Array(MAX * 4 * FF), plates = [], plateData = new Float32Array(MAX * PF);
+    const kinds = { bus: { data: new Float32Array(MAX * BF), n: 0 }, tram: { data: new Float32Array(MAX * BF), n: 0 }, rail: { data: new Float32Array(MAX * BF), n: 0 }, boat: { data: new Float32Array(MAX * BF), n: 0 } }, parts = Object.fromEntries(Object.keys(Docks.meshes).map(k => [k, { data: new Float32Array(MANY * BF), n: 0 }])), flats = new Float32Array(MAX * 4 * FF), plates = [], plateData = new Float32Array(MAX * PF);
     const m = new Float64Array(16), m32 = new Float32Array(16);
     let map, gl, nf = 0, bodyP, partP, flatP, plateP, flatV, plateV, tex, spots = {}, at = [0, 0], W = 1, H = 1, scale = 1, dockScale = 1, pixel = 0;
     function program(vs, fs) {
@@ -131,7 +164,7 @@ window.BusLayer = (() => {
       return s;
     }
     return {
-      SIZE, get works() { return !!bodyP; },
+      SIZE, scaleOf, get works() { return !!bodyP; },
       forget() { spots = {}; at = [0, 0]; }, // the colours changed
       begin(s) { for (const k in kinds) kinds[k].n = 0; for (const k in parts) parts[k].n = 0; nf = 0; plates.length = 0; scale = s; },
       docks(s, px) { dockScale = s; pixel = px; }, // how big the stations are, and the metres of them in a pixel
@@ -159,7 +192,7 @@ window.BusLayer = (() => {
         onRemove() {
           if (!bodyP) return;
           for (const p of [bodyP, partP, flatP, plateP]) gl.deleteProgram(p.p);
-          for (const v of [kinds.bus.v, kinds.tram.v, ...Object.values(parts).map(p => p.v), flatV, plateV]) { gl.deleteVertexArray(v.a); gl.deleteBuffer(v.b); }
+          for (const v of [...Object.values(kinds).map(k => k.v), ...Object.values(parts).map(p => p.v), flatV, plateV]) { gl.deleteVertexArray(v.a); gl.deleteBuffer(v.b); }
           gl.deleteTexture(tex); bodyP = null;
         },
         render(_, mm) {
@@ -173,8 +206,8 @@ window.BusLayer = (() => {
           const load = (v, data, n) => { gl.bindVertexArray(v.a); gl.bindBuffer(gl.ARRAY_BUFFER, v.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n); };
           if (nf) { gl.depthMask(false); gl.useProgram(flatP.p); gl.uniformMatrix4fv(flatP.uM, false, m32); load(flatV, flats, nf * FF); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nf); gl.depthMask(true); }
           gl.useProgram(bodyP.p); gl.uniformMatrix4fv(bodyP.uM, false, m32); gl.uniform1f(bodyP.uS, scale); gl.uniform1f(bodyP.uN, night); gl.uniform1f(bodyP.uFar, Math.min(1, Math.max(0, (scale - 1.2) / .9)));
-          for (const k in kinds) { const { n, data, v, count } = kinds[k]; if (!n) continue; gl.uniform1f(bodyP.uTram, k === 'tram' ? 1 : 0); gl.uniform1f(bodyP.uL, SIZE[k][0]); load(v, data, n * BF); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, n); }
-          if (parts.dock.n) {
+          for (const k in kinds) { const { n, data, v, count } = kinds[k]; if (!n) continue; gl.uniform1f(bodyP.uTram, k === 'tram' ? 1 : 0); gl.uniform1f(bodyP.uKind, { rail: 2, boat: 3 }[k] || 0); gl.uniform1f(bodyP.uS, scaleOf(k, scale)); gl.uniform1f(bodyP.uL, SIZE[k][0]); load(v, data, n * BF); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, n); }
+          if (parts.dock.n || parts.bike.n) {
             gl.useProgram(partP.p); gl.uniformMatrix4fv(partP.uM, false, m32); gl.uniform1f(partP.uS, dockScale); gl.uniform1f(partP.uN, night); gl.uniform1f(partP.uPx, pixel); gl.uniform1f(partP.uFat, Math.min(.035, Math.max(0, pixel * .32 - .008)));
             for (const k in parts) { const { n, data, v, count } = parts[k]; if (!n) continue; load(v, data, n * BF); gl.drawArraysInstanced(gl.TRIANGLES, 0, count, n); }
           }
